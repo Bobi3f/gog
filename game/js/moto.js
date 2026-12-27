@@ -12,6 +12,7 @@ function loft(sec, seg = 20, n = 2.4) { seg = thin(seg, 12); // обтекаем
   const nr = g.attributes.normal; for (let i = 0; i < sec.length; i++) { const a = i * (seg + 1), b = a + seg; A.fromBufferAttribute(nr, a).add(B.fromBufferAttribute(nr, b)).normalize(); nr.setXYZ(a, A.x, A.y, A.z); nr.setXYZ(b, A.x, A.y, A.z); } // шов не виден
   return g;
 }
+const hayM = new THREE.MeshLambertMaterial({ vertexColors: true });
 function fender(R, w, a0, a1, th = .012) { // крыло: дуга над колесом с загнутыми краями
   const p = [], id = [], N = thin(34), prof = [[-w, -.05], [-w * .92, -.012], [-w * .55, .01], [0, .018], [w * .55, .01], [w * .92, -.012], [w, -.05]], m = prof.length;
   for (const s of [0, 1]) for (let i = 0; i <= N; i++) { const a = lerp(a0, a1, i / N); for (const q of prof) { const r = R + q[1] - s * th; p.push(q[0], Math.sin(a) * r, -Math.cos(a) * r); } }
@@ -45,6 +46,14 @@ function buildMoto(scene, ren) {
   M.plate = wide(256, 176, (g, w, h) => { g.fillStyle = '#eceee9'; g.fillRect(0, 0, w, h); g.strokeStyle = '#15171a'; g.lineWidth = 4; g.strokeRect(5, 5, w - 10, h - 10); g.fillStyle = '#15171a'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.font = '700 76px Oswald,Arial,sans-serif'; g.fillText('1998', w / 2, 52); g.fillText('ВЕР', w / 2, 130); for (const [x, y] of [[w / 2, 14], [24, 92], [w - 24, 92]]) { g.fillStyle = '#9aa0a3'; g.beginPath(); g.arc(x, y, 7, 0, 7); g.fill(); } }); // номер вымышленный: год и «Вербовка»
   M.mark = wide(256, 96, (g, w, h) => { g.clearRect(0, 0, w, h); izhMark(g, w / 2, h / 2, 190, 58, '#c9cdce'); });
   const tagM = tags.map(map => new THREE.MeshStandardMaterial({ map, roughness: .35, metalness: .2, envMap: env })); tagM.forEach((m, k) => M['tag' + k] = m); for (const k in M) M[k].userData.env = M[k].envMapIntensity;
+  const dirtU = { value: 0 }; for (const k of ['paint', 'chrome', 'steel', 'alu', 'black', 'matte', 'fend', 'rubber', 'vinyl', 'plate', 'tag0', 'tag1']) if (M[k]) M[k].onBeforeCompile = o => { // грязь ложится снизу вверх пятнами
+    o.uniforms.uDirt = dirtU; o.vertexShader = o.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp=position;');
+    o.fragmentShader = o.fragmentShader.replace('#include <common>', `#include <common>
+varying vec3 vDp;uniform float uDirt;float dh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+float dn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float gDirt=0.;`).replace('#include <color_fragment>', `#include <color_fragment>
+if(uDirt>.01){float a=dn(vDp*8.),b=dn(vDp*31.),n=a*.6+b*.4,low=smoothstep(1.15,.05,vDp.y);gDirt=smoothstep(1.-uDirt*1.0,1.2-uDirt*.85,n*.5+low*.62)*smoothstep(0.,.12,uDirt)*.94;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.055,.03),vec3(.27,.19,.11),b),gDirt);}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.96,gDirt);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gDirt;'); };
   // ---- помощники формы ----
   const V = p => new THREE.Vector3(...p), curve = (b, m, pts, r, c = '#fff', n = 30, seg = 10) => b.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), thin(n, 8), r, thin(seg)), null, c);
   const soft = (sec, k = 4) => { k = Math.max(2, thin(k, 2)); const o = []; for (let i = 0; i < sec.length - 1; i++) { const a = sec[Math.max(0, i - 1)], b = sec[i], c = sec[i + 1], d = sec[Math.min(sec.length - 1, i + 2)]; for (let j = 0; j < k; j++) { const t = j / k; o.push(b.map((_, q) => q ? .5 * (2 * b[q] + (c[q] - a[q]) * t + (2 * a[q] - 5 * b[q] + 4 * c[q] - d[q]) * t * t + (3 * b[q] - a[q] - 3 * c[q] + d[q]) * t * t * t) : lerp(b[0], c[0], t))); } } o.push(sec[sec.length - 1]); return o; };
@@ -183,11 +192,12 @@ function buildMoto(scene, ren) {
     S.add('paint', fender(.375, .095, .25, 2.9), mat4(X + .42, .32, .32)); S.tube('black', [X, .3, .32], [X + .42, .32, .32], .02, '#111'); for (const z of [-.55, .5]) S.tube('black', [.3, .3, z], [X + .1, .3, z], .02, '#141516'); S.tube('black', [.3, .3, -.62], [.3, .3, .6], .022, '#141516'); 
     S.box('lampAR', X + .42, .68, -.02, .05, .05, .05, '#fff'); S.box('lampR', X + .42, .52, .72, .05, .06, .03, '#fff'); S.build(M, side); const w = wheel(side); w.position.set(X + .42, .32, .32); side.userData.wheel = w;
     const jk = new Batch(); for (const [x, z] of [[.34, -.5], [.34, .45], [X, -.6]]) jk.tube('black', [x, 0, z], [x, .3, z], .025, '#8d8f90'); const j = new THREE.Group(); jk.build(M, j); side.add(j); side.userData.jacks = j; }
+  const hay = [[-.5, .86, 0], [.05, .92, .06], [-.2, 1.22, -.04]].map(([z, y, r]) => { const g = new THREE.Group(), S = new Batch(), R = rng(z * 100 + 70 | 0); S.box('rubber', 0, 0, 0, .56, .32, .5, '#d2ab4c'); for (let k = 0; k < 70; k++) { const f = R() * 4 | 0, u = R() - .5, w = R() - .5, p = f < 2 ? [(f ? 1 : -1) * .285, u * .3, w * .5] : [u * .55, f > 2 ? .165 : w * .3, f > 2 ? w * .48 : .255 * (R() < .5 ? -1 : 1)]; S.tube('rubber', p, [p[0] + (R() - .5) * .16, p[1] + (R() - .5) * .08, p[2] + (R() - .5) * .16], .004, ['#e8cc7a', '#b98f35', '#f1dc96'][k % 3], 3); } for (const x of [-.14, .14]) S.box('rubber', x, 0, 0, .014, .327, .507, '#6b4a2a'); S.build({ rubber: hayM }, g); g.position.set(.92, y, z); g.rotation.y = r; g.visible = false; side.add(g); return g; });
   const locks = [[.12, .3, -.2], [.12, .32, .4], [.1, .74, -.28], [.12, .76, .42]].map(p => { const S = new Batch(), g = new THREE.Group(); S.tube('chrome', p, [.34, Math.max(.3, p[1] - .26), p[2]], .014, '#fff'); S.ball('alu', p[0], p[1], p[2], .03, .03, .03, '#c9b26a', 10); S.build(M, g); body.add(g); return g; });
   const parcel = new THREE.Group(); { const S = new Batch(); S.box('rubber', 0, 0, 0, .4, .26, .34, '#b98a54'); S.box('rubber', 0, 0, 0, .405, .265, .03, '#e9dfc6'); S.box('rubber', 0, 0, 0, .03, .265, .345, '#e9dfc6'); S.build(M, parcel); } scene.add(parcel);
   const nozzle = new THREE.Group(); { const S = new Batch(); S.box('black', 0, 0, 0, .05, .08, .17, '#c43d2c'); S.tube('chrome', [0, .01, -.08], [0, -.09, -.22], .012, '#fff'); S.build(M, nozzle); } scene.add(nozzle); nozzle.visible = false;
   const lamp = new THREE.SpotLight(lin('#ffedc4'), 0, 75, .5, .55, 1.3); lamp.position.set(0, .95, -.62); lamp.target.position.set(0, .1, -12); body.add(lamp, lamp.target);
-  return { root, body, ctl, fork, rear, front, side, locks, stand, parcel, nozzle, lamp, M, kits, dashMesh: dash, dash: dc.getContext('2d'), dashTex: dt };
+  return { root, body, ctl, hay, dirtU, fork, rear, front, side, locks, stand, parcel, nozzle, lamp, M, kits, dashMesh: dash, dash: dc.getContext('2d'), dashTex: dt };
 }
 
 /* ---------- физика без графики: можно прогонять тестом ---------- */

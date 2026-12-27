@@ -9,6 +9,7 @@ const DATA = {
     kvas:   { name: 'Квас',            price: 1.8, food: 6,  water: 35, energy: 4 },
     sausage:{ name: 'Докторская',      price: 6.5, food: 60, water: -6, energy: 4 },
     coffee: { name: 'Кофе в стакане',  price: 2.0, food: 0,  water: 10, energy: 22 },
+    oil:    { name: 'Масло для мотора', price: 4, pack: 10, unit: '× 0,1 л', part: true, note: 'Мешать с бензином: 40 граммов на литр. Льётся в меню мотоцикла.' },
     plug:   { name: 'Свечи, пара',     price: 9.0, part: true },
     chain:  { name: 'Цепь',            price: 28,  part: true },
     tyres:  { name: 'Покрышки, пара',  price: 46,  part: true },
@@ -16,7 +17,7 @@ const DATA = {
     rod:    { name: 'Удочка',          price: 15,  tool: 'Рыбачить можно с мостков на пруду.' },
     worm:   { name: 'Черви',           price: 0,   tool: 'Наживка. Копать у навозной кучи за домом.' }
   },
-  shop: { open: 8, close: 20, stock: ['bread', 'water', 'kvas', 'sausage', 'coffee', 'rod', 'plug', 'chain', 'tyres', 'carbkit'] },
+  shop: { open: 8, close: 20, stock: ['bread', 'water', 'kvas', 'sausage', 'coffee', 'rod', 'oil', 'plug', 'chain', 'tyres', 'carbkit'] },
 
   // Ремонт: km - на сколько хватает детали, steps - что делать руками, field - можно ли чинить в дороге
   repairs: {
@@ -38,6 +39,8 @@ const DATA = {
 
   fuel: { price: 1.15, tank: 18, pourPerSec: 1.4 },
 
+  oil: { norm: 0.04, lean: 0.015, rich: 0.055, black: 0.10, pumpPrice: 0.6 }, // литров масла на литр бензина; цена у Степана за 0,1 л
+
   wood: { pay: 1.6, perDay: 12, energy: 1.6 },
 
   post: {
@@ -57,8 +60,8 @@ const DATA = {
   moto: {
     name: 'Ю-5М', idleRpm: 1830, redline: 6100, wheelR: 0.32, wheelbase: 1.42,
     gears: [0, 15.5, 9.2, 6.2, 4.55],
-    solo:    { mass: 330, cda: 0.60, lat: 7.6 },
-    sidecar: { mass: 450, cda: 0.83, lat: 5.6 },
+    solo:    { mass: 330, cda: 0.60, lat: 7.6, drive: 0.80 },
+    sidecar: { mass: 450, cda: 0.83, lat: 5.6, drive: 0.60 },
     peakTorque: 66, litresPer100: 45 /* мир сжат, поэтому расход увеличен */, paint: 40
   },
 
@@ -71,7 +74,7 @@ const DATA = {
     { id: 'lyuba', name: 'Люба', coat: '#2f5f9e', pants: '#2b2f3f', hair: '#2e211a', skirt: true,
       home: [97, 21], plan: [[7.7, 93, 14.6], [19.3, null]], lines: ['Машина с почтой сломалась, а посылки лежат. Выручай!'] },
     { id: 'stepan', name: 'Степан', coat: '#c2571a', pants: '#33383f', hair: '#3a2a1c', hat: '#2b3b55',
-      home: [306, 24], plan: [[0, 302, 14.6]], lines: ['Пистолет сам снимай, сам вешай. Деньги счётчик считает.', 'Шестнадцатый километр дождём размыло, осторожнее.'] },
+      home: [306, 24], plan: [[0, 302, 14.6]], lines: ['На литр бензина сорок граммов масла. Перельёшь, задымит, как паровоз!', 'Пистолет сам снимай, сам вешай. Деньги счётчик считает.', 'Шестнадцатый километр дождём размыло, осторожнее.'] },
     { id: 'halya', name: 'Баба Галя', coat: '#8d3a5c', pants: '#4a4350', hair: '#e5e1d8', skirt: true, scarf: '#d9a62e',
       home: [-57, -21], plan: [[6, -44, 7.5], [9, 53, 13.5], [11, -14, 7.4], [17, -57, -12], [21, null]],
       lines: ['Ты хоть завтракал сегодня?', 'Вода в колодце хорошая, пей на здоровье.', 'Опять тарахтеть будешь под окнами!'] },
@@ -84,3 +87,4 @@ const DATA = {
   ]
 };
 DATA.moto.wear = Object.fromEntries(Object.entries(DATA.repairs).map(([k, r]) => [k, r.km]));
+DATA.moto.oil = DATA.oil;

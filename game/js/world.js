@@ -90,7 +90,7 @@ const ROADS = [
   { type: 'dirt', w: 1.8, pts: [[-372, -262], [-360, -262], [-346, -254]] }
 ];
 const POND = { x: -122, z: 134, r: 34 };
-const PADS = [[300, 14, 22], [288, 196, 34], [176, -372, 16], [-346, -252, 16]];
+const PADS = [[300, 14, 22], [288, 196, 34], [176, -372, 16], [-346, -252, 16], [-27.8, -15.5, 5.6]];
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');
@@ -136,15 +136,19 @@ function buildWorld(scene) {
   const step = 10, nx = (BOUNDS.x1 - BOUNDS.x0) / step, nz = (BOUNDS.z1 - BOUNDS.z0) / step, P = [], C = [], U = [], I = [];
   const cg = lin('#7f9a45'), cg2 = lin('#a0a350'), wheat = lin('#e0b552'), plow = lin('#7c5a3c'), sunf = lin('#8a8b3c'), sand = lin('#c2ab78'), c = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
-    const x = BOUNDS.x0 + i * step, z = BOUNDS.z0 + j * step; P.push(x, H(x, z), z); U.push(x / 7, z / 7);
+    const x = BOUNDS.x0 + i * step, z = BOUNDS.z0 + j * step; P.push(x, H(x, z) - (Math.hypot(x - POND.x, z - POND.z) < 38 ? 1.2 : 0), z); U.push(x / 7, z / 7); ground(x, z); C.push(c.r, c.g, c.b);
+  }
+  function ground(x, z) {
     c.copy(cg).lerp(cg2, clamp(.5 + .5 * Math.sin(x * .021 + Math.sin(z * .017) * 2)) * .8);
     const f = fieldAt(x, z); if (f) c.lerp({ wheat, plow, sun: sunf }[f], .92);
-    const dp = Math.hypot(x - POND.x, z - POND.z); if (dp < POND.r + 6) c.lerp(sand, .7);
-    C.push(c.r, c.g, c.b);
+    const dp = Math.hypot(x - POND.x, z - POND.z); c.lerp(sand, .75 * (1 - smooth(POND.r - 1, POND.r + 7, dp)));
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1; I.push(a, b, a + 1, b, b + 1, a + 1); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); tg.setIndex(I); tg.computeVertexNormals();
   const terrain = new THREE.Mesh(tg, lam(TEX.grass())); terrain.receiveShadow = true; scene.add(terrain);
+  { // берег пруда мелкой сеткой, чтобы кромка воды была ровной
+    const p = [], q = [], u = [], id = [], A = 64, R2 = 22; for (let r = 0; r <= R2; r++) for (let a = 0; a <= A; a++) { const d = 10 + r / R2 * 41, x = POND.x + Math.sin(a / A * 6.28319) * d, z = POND.z + Math.cos(a / A * 6.28319) * d; p.push(x, H(x, z) + .012, z); u.push(x / 7, z / 7); ground(x, z); q.push(c.r, c.g, c.b); if (r < R2 && a < A) { const k = r * (A + 1) + a; id.push(k, k + A + 1, k + 1, k + 1, k + A + 1, k + A + 2); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(q, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals(); const m = new THREE.Mesh(g, terrain.material); m.receiveShadow = true; scene.add(m); }
 
   // полотно дорог
   for (const r of ROADS) {
@@ -216,6 +220,15 @@ function buildWorld(scene) {
     fence(hx - 11, -9.5, hx + 11, -9.5, '#5c86a8', [9.5, 14]); fence(hx - 11, -9.5, hx - 11, -36, '#5c86a8');
     W.bed = [hx + 2.4, hz - 2.2]; W.home = [hx, hz]; W.spawn = [hx + 1.2, hz - .3]; }
 
+  // сарай с верстаком у дома игрока и куча, где водятся черви
+  { const x = -27.8, z = -15.5; at(x, z); B.box('plain', 0, .03, 0, 6, .1, 6.2, '#9d978c'); for (const [a, b, w, d] of [[-2.9, 0, .12, 6.2], [0, -3.05, 5.8, .12], [0, 3.05, 5.8, .12]]) { B.box('wood', a, 1.25, b, w, 2.5, d, '#e2c9a4', 0, .5); addBoxCol(x + a - w / 2 - .05, x + a + w / 2 + .05, z + b - d / 2 - .05, z + b + d / 2 + .05); } B.add('slate', gable(7, 1.3, 7.2), mat4(0, 2.5, 0), '#a9aaa6'); for (const q of [-3, 3]) B.box('wood', 2.85, 1.25, q, .16, 2.5, .16, '#7a5a3a');
+    B.box('wood', -2.4, .88, 0, .8, .1, 3.4, '#b98f5e', 0, .7); for (const q of [-1.55, 1.55]) B.box('wood', -2.4, .43, q, .7, .84, .1, '#7a5a3a'); addBoxCol(x - 2.85, x - 1.98, z - 1.7, z + 1.7); B.box('plain', -2.3, 1.02, -1, .3, .18, .22, '#3f6f96'); B.box('plain', -2.3, 1.02, -.74, .34, .22, .05, '#3f6f96'); B.box('plain', -2.35, 1.0, .8, .32, .16, .6, '#b92e22'); B.box('plain', -2.35, 1.12, .8, .04, .06, .4, '#2b2b2b'); B.cyl('plain', -2.3, 1.03, .1, .09, .09, .2, '#d8b52c', 12);
+    for (let q = 0; q < 7; q++) { const L = .2 + q * .03, zz = -1.2 + q * .36; B.box('plain', -2.8, 1.75, zz, .03, L, .035, '#b9bfc2'); B.cyl('plain', -2.8, 1.75 + L / 2, zz, .04, .04, .03, '#b9bfc2', 8, 0, Math.PI / 2); B.cyl('plain', -2.8, 1.75 - L / 2, zz, .032, .032, .03, '#b9bfc2', 8, 0, Math.PI / 2); } B.add('plain', new THREE.TorusGeometry(.27, .06, 8, 22), mat4(-1.2, .36, -2.85, .2), '#1d1c1c'); B.add('plain', new THREE.TorusGeometry(.27, .06, 8, 22), mat4(-.5, .36, -2.82, .25), '#1d1c1c'); B.box('plain', .6, .32, 2.7, .36, .5, .2, '#5d7a45'); B.box('glow', -.2, 2.38, 0, .16, .12, .16, '#efe6c8');
+    W.bench = [x - 1.6, z]; at(-28, -22.5); B.ball('plain', 0, .05, 0, 1.3, .55, 1, '#5a4128', 12); B.ball('plain', .6, .05, .4, .8, .4, .7, '#6b4e30', 10); B.tube('plain', [.9, .2, -.4], [1.25, 1.5, -.55], .02, '#a98256'); B.box('plain', .87, .12, -.39, .2, .3, .03, '#7f8689', 0, 0, 0, -.2); W.worms = [-26.8, -21.6]; W.stove = [-22.9, -24.4]; }
+  // мостки на пруду
+  { const d0 = 33, d1 = 25.6, ux = 10 / 31.62, uz = -30 / 31.62, a = Math.atan2(ux, uz), mid = (d0 + d1) / 2; W.jetty = { ux, uz, d0, d1, w: .8, y: -.32 }; B.base.copy(mat4(POND.x + ux * mid, W.jetty.y, POND.z + uz * mid, 0, a, 0)); for (let q = -(d0 - d1) / 2; q <= (d0 - d1) / 2; q += .29) B.box('wood', 0, -.04, q, 1.6, .07, .26, q * 10 % 2 < 1 ? '#a98a63' : '#8f7450', 0, .7); for (const s of [-.75, .75]) for (const q of [-3.4, -1.2, 1, 3]) B.cyl('plain', s, -.6, q, .06, .06, 1.6, '#6f5a40', 7); B.cyl('plain', .55, .15, -2.6, .15, .12, .3, '#8fa3ad', 12);
+    W.cast = [POND.x + ux * (d1 + .5), POND.z + uz * (d1 + .5)]; const Q = rng(12); for (let k = 0; k < 170; k++) { const b = Q() * 6.283, d = 27.5 + Q() * 3.6, x = POND.x + Math.sin(b) * d, z = POND.z + Math.cos(b) * d; if (Math.sin(b) * ux + Math.cos(b) * uz > .965) continue; B.base.copy(mat4(x, H(x, z), z, (Q() - .5) * .16, 0, (Q() - .5) * .16)); const h = 1.6 + Q() * 1.1; B.cyl('plain', 0, h / 2, 0, .018, .01, h, '#7c9440', 4); if (k % 3 === 0) B.cyl('plain', 0, h, 0, .035, .035, .22, '#5b3a22', 6); else B.box('plain', .08, h * .45, 0, .03, h * .9, .01, '#8aa348', k, 0, 0, -.12); } }
+
   // колода деда Панаса
   at(14, -13.5); B.cyl('plain', 0, .28, 0, .36, .33, .56, '#8d6a44', 14); B.cyl('plain', 0, .565, 0, .32, .32, .02, '#d9b57c', 14); colliders.push({ x: 14, z: -13.5, r: .4 });
   for (let k = 0; k < 42; k++) { const row = k / 11 | 0; B.cyl('plain', 10.6 - 14 + (k % 11) * .27 - .6 + row * .1, .13 + row * .23, -4.4, .12, .12, .7, k % 3 ? '#9a7248' : '#b88a58', 7, Math.PI / 2); } addBoxCol(9.7, 13.1, -18.4, -17.4); W.stump = [14, -13.5];
@@ -262,7 +275,7 @@ function buildWorld(scene) {
   W.redrawSigns = () => { for (const [m, s, bg, fg, w, h] of signs) { m.material.map = TEX.sign(s, bg, fg, 512, Math.round(512 * h / w)); m.material.needsUpdate = true; } };
 
   // вода
-  const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r + 2, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
+  const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
   const free = (x, z, r) => { if (roadAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of colliders) if (c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };

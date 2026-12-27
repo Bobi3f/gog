@@ -1,4 +1,4 @@
-// Мотоцикл Ю-5М: модель из кода, отъёмная коляска, физика. Нос смотрит в -Z.
+// Мотоцикл «ИЖ Юпитер-5»: модель из кода, отъёмная коляска, физика. Нос смотрит в -Z.
 function loft(sec, seg = 20, n = 2.4) { // обтекаемая форма по сечениям [z, центрY, полуширина, полувысота, центрX]
   const p = [], id = [], u = [], e = 2 / n, pw = v => Math.sign(v) * Math.pow(Math.abs(v), e);
   sec.forEach((s, i) => { for (let k = 0; k <= seg; k++) { const a = k / seg * Math.PI * 2; p.push((s[4] || 0) + s[2] * pw(Math.cos(a)), s[1] + s[3] * pw(Math.sin(a)), s[0]); u.push(k / seg, i / (sec.length - 1)); } });
@@ -35,8 +35,8 @@ function buildMoto(scene, ren) {
     glass: st('#cfe3ea', .05, 0, { transparent: true, opacity: .34, side: THREE.DoubleSide, depthWrite: false })
   };
   const root = new THREE.Group(), body = new THREE.Group(); root.add(body); root.rotation.order = 'YXZ'; scene.add(root);
-  // ---- таблички вымышленной марки: чужих названий и эмблем нет ----
-  const tags = ['Ю-5М', 'СТЕПЬ - 5'].map((txt, k) => canvasTex(512, k ? 80 : 190, (g, w, h) => { g.fillStyle = '#101112'; g.fillRect(0, 0, w, h); g.strokeStyle = '#cfd4d6'; g.lineWidth = k ? 4 : 7; g.strokeRect(6, 6, w - 12, h - 12); g.font = `italic 900 ${k ? 56 : 138}px Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (k) { g.fillStyle = '#d9dddf'; g.fillText(txt, w / 2, h / 2 + 4, w - 60); } else { g.lineWidth = 22; g.strokeStyle = '#e8ebec'; g.strokeText(txt, w / 2, h / 2 + 7, w - 70); g.fillStyle = '#101112'; g.fillText(txt, w / 2, h / 2 + 7, w - 70); } }, false));
+  // ---- эмблема на баке и таблички: названия поставлены по просьбе автора игры ----
+  const tags = ['ИЖ', 'ЮПИТЕР - 5'].map((txt, k) => canvasTex(512, k ? 80 : 190, (g, w, h) => { g.fillStyle = '#101112'; g.fillRect(0, 0, w, h); g.strokeStyle = '#cfd4d6'; g.lineWidth = k ? 4 : 7; g.strokeRect(6, 6, w - 12, h - 12); g.font = `italic 900 ${k ? 56 : 138}px Arial,sans-serif`; g.textAlign = 'center'; g.textBaseline = 'middle'; g.lineJoin = 'round'; if (k) { g.fillStyle = '#d9dddf'; g.fillText(txt, w / 2, h / 2 + 4, w - 60); } else { g.lineWidth = 22; g.strokeStyle = '#e8ebec'; g.save(); g.translate(w / 2 - 6, h / 2 + 7); g.scale(1.75, 1); g.strokeText(txt, 0, 0); g.fillStyle = '#101112'; g.fillText(txt, 0, 0); g.restore(); } }, false));
   const tagM = tags.map(map => new THREE.MeshStandardMaterial({ map, roughness: .35, metalness: .2, envMap: env })); tagM.forEach((m, k) => M['tag' + k] = m); for (const k in M) M[k].userData.env = M[k].envMapIntensity;
   // ---- помощники формы ----
   const V = p => new THREE.Vector3(...p), curve = (b, m, pts, r, c = '#fff', n = 30, seg = 10) => b.add(m, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts.map(V)), n, r, seg), null, c);

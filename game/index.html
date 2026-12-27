@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="ru"><head><meta charset="utf-8">
+<title>Первая передача</title>
+<meta name="claude:search" content="Браузерная 3D-игра от первого лица: симулятор жизни в украинском селе конца 1990-х. Игрок колет дрова, ходит в магазин, заправляет и водит мотоцикл с отъёмной коляской, развозит посылки. Летний пейзаж, белые хаты с синими ставнями. First Gear, village life simulator, motorcycle game. Работает на компьютере и телефоне.">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Oswald:wght@500;600&family=PT+Sans:wght@400;700&display=swap">
+<link rel="stylesheet" href="style.css"></head><body>
+<canvas id="gl"></canvas>
+<div id="hud" hidden>
+  <div id="tl"><canvas id="map" width="300" height="300"></canvas><div id="needs"></div></div>
+  <div id="task"><b></b><span></span></div>
+  <div id="tr"><div id="clock"></div><div id="money"></div></div>
+  <div id="cross"></div><div id="hint"></div><div id="say"></div><div id="toast"></div>
+  <canvas id="speedo" width="300" height="300"></canvas><div id="pump"></div>
+  <div id="walk" class="t"><div id="stick"><i></i></div><button id="bE">Взять</button><button id="bMenu" class="s">Меню</button><button id="bMoto" class="s">Мото</button></div>
+  <div id="ride" class="t">
+    <div id="steerzone"></div><div id="wheel"><svg viewBox="-50 -50 100 100"><circle r="42" fill="none" stroke="currentColor" stroke-width="8"/><path d="M-40 0H40M0 0V40" stroke="currentColor" stroke-width="7"/><circle r="10" fill="currentColor"/></svg></div>
+    <div id="arrows"><button id="aL" aria-label="Влево">◀</button><button id="aR" aria-label="Вправо">▶</button></div><div id="slider"><i></i></div><div id="thumb"><i></i></div>
+    <div id="right"><div id="gas1"><span>газ</span><i></i><span>тормоз</span></div><div id="pedals"><button id="pB">Тормоз</button><button id="pG">Газ</button></div><div id="gears"><button id="gP">+</button><button id="gM">−</button></div><button id="sel">D</button><button id="hand">Ручник</button></div>
+    <div id="top"><button id="rS">Пуск</button><button id="rL" aria-label="Левый поворотник">◀</button><button id="rR" aria-label="Правый поворотник">▶</button><button id="rF">Фара</button><button id="rC">Вид</button><button id="rV">Мото</button><button id="rX">Слезть</button><button id="rO" aria-label="Настройки">⚙</button></div>
+  </div>
+</div>
+<div id="menu" hidden><div id="sheet"><header><h2></h2><nav></nav><button id="mX">Закрыть</button></header><section id="mbody"></section></div></div>
+<div id="fade"></div>
+<main id="start"><h1>Первая передача</h1><p>Село Вербовка, лето 1998 года. В кармане 50 гривен, во дворе старый Ю-5М с коляской.</p><p id="load">Строю село…</p><div id="go" hidden><button id="play">Начать</button><button id="fresh" class="s" hidden>Начать заново</button></div><small id="keys"></small></main>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="js/data.js"></script><script src="js/world.js"></script><script src="js/moto.js"></script><script src="js/audio.js"></script><script src="js/people.js"></script><script src="js/ui.js"></script><script src="js/game.js"></script>
+</body></html>

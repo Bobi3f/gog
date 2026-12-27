@@ -328,9 +328,9 @@ const SKY = [ // час, зенит, горизонт, цвет солнца, с
 function skyAt(h) { let k = 0; while (k < SKY.length - 2 && SKY[k + 1][0] <= h) k++; const a = SKY[k], b = SKY[k + 1], t = clamp((h - a[0]) / (b[0] - a[0])), mixc = i => new THREE.Color(a[i]).lerp(new THREE.Color(b[i]), t); return { top: mixc(1), hor: mixc(2), sun: mixc(3), si: lerp(a[4], b[4], t), hi: lerp(a[5], b[5], t) }; }
 function buildSky(scene) {
   const mat = new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, toneMapped: false,
-    uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3(0, 1, 0) }, cover: { value: .3 }, time: { value: 0 }, night: { value: 0 } },
+    uniforms: { top: { value: new THREE.Color() }, hor: { value: new THREE.Color() }, sunC: { value: new THREE.Color() }, sunD: { value: new THREE.Vector3(0, 1, 0) }, cover: { value: .3 }, time: { value: 0 }, night: { value: 0 }, haze: { value: 0 } },
     vertexShader: 'varying vec3 d;void main(){d=position;vec4 p=projectionMatrix*mat4(mat3(modelViewMatrix))*vec4(position,1.);gl_Position=p.xyww;}',
-    fragmentShader: `precision highp float;varying vec3 d;uniform vec3 top,hor,sunC,sunD;uniform float cover,time,night;
+    fragmentShader: `precision highp float;varying vec3 d;uniform vec3 top,hor,sunC,sunD;uniform float cover,time,night,haze;
 float h(vec2 p){p=fract(p*vec2(123.34,456.21));p+=dot(p,p+45.32);return fract(p.x*p.y);}
 float n(vec2 p){vec2 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(h(i),h(i+vec2(1,0)),f.x),mix(h(i+vec2(0,1)),h(i+vec2(1,1)),f.x),f.y);}
 float fb(vec2 p){float s=0.,a=.5;for(int i=0;i<5;i++){s+=a*n(p);p=p*2.03+7.1;a*=.5;}return s;}
@@ -339,6 +339,7 @@ c+=sunC*(pow(s,900.)*1.6+pow(s,24.)*.22*(1.-night)+pow(s,5.)*.1*(1.-night))*(1.-
 if(v.y>.02){vec2 p=v.xz/(v.y+.13)*1.15+time*.004;float f=fb(p),e=1.-cover;float m=smoothstep(e*.72+.08,e*.72+.34,f)*smoothstep(.02,.16,v.y);float li=clamp((f-fb(p+sunD.xz*.16))*2.6+.62,0.,1.);
 vec3 cc=mix(mix(hor,top,.45)*.78,mix(vec3(1.),sunC,.35)*mix(1.,.24,night),li);c=mix(c,cc,m*.92);
 if(night>.3){vec2 g=floor(v.xz/(v.y+.3)*130.);c+=step(.9965,h(g))*(1.-m)*night*.8;}}
+c=mix(c,hor,haze*(1.-.3*clamp(v.y,0.,1.)));
 gl_FragColor=vec4(c,1.);}` });
   const m = new THREE.Mesh(new THREE.SphereGeometry(400, 32, 18), mat); m.frustumCulled = false; m.renderOrder = -1; scene.add(m); return m;
 }

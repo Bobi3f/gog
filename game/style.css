@@ -47,3 +47,5 @@ button.s{background:#e4dcc2;color:var(--ink)}button:focus-visible{outline:3px so
 #mapv{position:absolute;inset:0;background:#9db36a}#bigmap{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}
 #mapt{position:absolute;left:50%;top:calc(10px + var(--st));transform:translateX(-50%);background:var(--paper);border-radius:8px;padding:6px 14px;pointer-events:none;width:max-content;max-width:88vw;text-align:center;font-size:15px}
 #mapb{position:absolute;left:0;right:0;bottom:calc(12px + var(--sb));display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:0 12px}#mZ,#mO{width:52px;padding:0;font-size:26px}#mClose{background:var(--red)}
+#rF .hb,#rF.hi .lo{display:none}#rF.hi .hb{display:block}#hud #rF.hi{color:#8fb6ff;border-color:#8fb6ffcc}
+#fps{position:absolute;left:calc(12px + var(--sl));top:50%;color:#fff;font-size:13px;text-shadow:0 0 3px #000;pointer-events:none}#menu,#mapv{z-index:2}.seg.wrap{flex-wrap:wrap}#mbody input.wide{width:100%}

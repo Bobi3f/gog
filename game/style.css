@@ -53,3 +53,6 @@ button.s{background:#e4dcc2;color:var(--ink)}button:focus-visible{outline:3px so
 .rot body{inset:auto;left:50%;top:50%;width:var(--W);height:var(--H);transform:translate(-50%,-50%) rotate(90deg)}.rotb body{transform:translate(-50%,-50%) rotate(-90deg)}
 .rot{--sl:env(safe-area-inset-top,0px);--st:env(safe-area-inset-right,0px);--sr:env(safe-area-inset-bottom,0px);--sb:env(safe-area-inset-left,0px)}.rotb{--sl:env(safe-area-inset-bottom,0px);--st:env(safe-area-inset-left,0px);--sr:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-right,0px)}
 .rot #sheet nav,.rot #mbody,.rot #mbody *{touch-action:none}
+#rW{position:relative}#rW[hidden]{display:none}#rW b{position:absolute;right:-2px;bottom:-3px;min-width:15px;font:600 11px/15px Inter,Arial,sans-serif;border-radius:8px;background:#1b2126;color:#ffd45e;text-align:center}
+#more .i{flex:none}
+#hud:has(#more:not([hidden])) #toast{top:calc(150px + var(--st))}

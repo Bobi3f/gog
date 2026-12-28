@@ -71,6 +71,16 @@ const TEX = {
     g.fillStyle = 'rgba(232,230,220,.8)'; g.fillRect(w / 2 - 4, 60, 8, 190); g.fillStyle = 'rgba(110,108,108,.7)'; for (let k = 0; k < 40; k++) g.fillRect(w / 2 - 4 + R() * 8, 60 + R() * 190, 3, 3);
     for (const s of [0, 1]) { const q = g.createLinearGradient(s ? w : 0, 0, s ? w - 26 : 26, 0); q.addColorStop(0, 'rgba(150,130,95,.95)'); q.addColorStop(1, 'rgba(150,130,95,0)'); g.fillStyle = q; g.fillRect(s ? w - 26 : 0, 0, 26, h); }
   }),
+  good: () => canvasTex(256, 512, (g, w, h) => { // ровный асфальт: без заплат, чёткая разметка
+    g.fillStyle = '#6c6b70'; g.fillRect(0, 0, w, h); speckle(g, w, h, 3200, ['rgba(40,40,46,.3)', 'rgba(160,158,156,.22)', 'rgba(100,98,96,.35)'], .5, 1.5, 5); g.fillStyle = 'rgba(240,238,230,.92)'; g.fillRect(w / 2 - 4, 60, 8, 190);
+    for (const s of [0, 1]) { g.fillStyle = 'rgba(240,238,230,.8)'; g.fillRect(s ? w - 27 : 22, 0, 5, h); const q = g.createLinearGradient(s ? w : 0, 0, s ? w - 18 : 18, 0); q.addColorStop(0, 'rgba(150,130,95,.95)'); q.addColorStop(1, 'rgba(150,130,95,0)'); g.fillStyle = q; g.fillRect(s ? w - 18 : 0, 0, 18, h); }
+  }),
+  bad: () => canvasTex(256, 512, (g, w, h) => { // разбитый: заплаты, сетка трещин, разметка стёрлась
+    const R = rng(77); g.fillStyle = '#817d79'; g.fillRect(0, 0, w, h); speckle(g, w, h, 4200, ['rgba(40,40,46,.35)', 'rgba(185,180,172,.35)', 'rgba(118,104,84,.4)'], .5, 2.4, 6); speckle(g, w, h, 40, ['rgba(130,110,80,.16)', 'rgba(50,50,54,.12)'], 10, 40, 8);
+    for (let k = 0; k < 9; k++) { g.fillStyle = `rgba(${R() < .7 ? '58,58,63' : '140,136,130'},${.35 + R() * .25})`; g.fillRect(20 + R() * 170, R() * 440, 24 + R() * 50, 26 + R() * 70); }
+    g.strokeStyle = 'rgba(34,32,32,.75)'; for (let k = 0; k < 34; k++) { let x = R() * w, y = R() * h; g.lineWidth = .7 + R() * 1.3; g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 8; j++) { x += R() * 30 - 15; y += R() * 26 - 9; g.lineTo(x, y); } g.stroke(); }
+    for (const s of [0, 1]) for (let k = 0; k < 26; k++) { g.fillStyle = 'rgba(150,130,95,.75)'; g.beginPath(); g.ellipse(s ? w : 0, R() * h, 10 + R() * 26, 8 + R() * 26, 0, 0, 7); g.fill(); }
+  }),
   gravel: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b1a58e'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1500, ['rgba(96,86,70,.35)', 'rgba(226,218,200,.4)', 'rgba(130,126,120,.4)'], 1, 4, 11); for (const x of [68, 188]) { const q = g.createLinearGradient(x - 26, 0, x + 26, 0); q.addColorStop(0, 'rgba(98,84,62,0)'); q.addColorStop(.5, 'rgba(98,84,62,.42)'); q.addColorStop(1, 'rgba(98,84,62,0)'); g.fillStyle = q; g.fillRect(x - 26, 0, 52, h); } g.fillStyle = 'rgba(112,130,66,.5)'; for (let k = 0, R = rng(16); k < 150; k++) g.fillRect(114 + R() * 28, R() * h, 2, 5); }),
   paved: () => canvasTex(256, 256, (g, w, h) => { const R = rng(41); for (const x of [0, 128]) for (const y of [0, 128]) { const v = 148 + R() * 16 | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 10})`; g.fillRect(x, y, 128, 128); } speckle(g, w, h, 500, ['rgba(70,66,60,.14)', 'rgba(225,220,208,.2)'], 1, 6, 12); g.fillStyle = 'rgba(74,72,60,.75)'; for (const q of [0, 128]) { g.fillRect(q, 0, 3, h); g.fillRect(0, q, w, 3); } g.fillStyle = 'rgba(104,124,62,.6)'; for (let k = 0; k < 60; k++) { const q = R() < .5 ? 0 : 128, e = R() * 256; R() < .5 ? g.fillRect(q, e, 4, 8) : g.fillRect(e, q, 8, 4); } }),
   dirt: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a88f66'; g.fillRect(0, 0, w, h); speckle(g, w, h, 700, ['rgba(90,70,45,.3)', 'rgba(210,190,150,.35)'], 1, 8, 3); for (const x of [62, 194]) { g.fillStyle = 'rgba(105,82,54,.5)'; g.fillRect(x - 20, 0, 40, h); } g.fillStyle = 'rgba(120,135,70,.55)'; for (let k = 0, R = rng(6); k < 260; k++) g.fillRect(110 + R() * 36, R() * h, 2, 6); }),
@@ -102,6 +112,9 @@ for (const r of ROADS) {
   r.len = c.getLength(); r.n = Math.ceil(r.len / 2.5); c.arcLengthDivisions = r.n * 2; c.updateArcLengths(); r.line = c.getSpacedPoints(r.n);
   r.line.forEach((p, i) => { const k = Math.floor(p.x / RCELL) + ',' + Math.floor(p.z / RCELL); (RG[k] || (RG[k] = [])).push([p.x, p.z, r, i]); });
 }
+// качество дорог по карте игрока: 1 ровная, 2 горка, 3 разбитая; номера точек оси, шаг 2,5 м
+ROADS.forEach(r => { r.q = new Uint8Array(r.line.length); });
+for (const [i, a, b, q] of [[0, 0, 524, 1], [0, 525, 827, 3], [0, 828, 1155, 1], [0, 1156, 9e3, 2], [1, 0, 9e3, 1], [2, 0, 153, 2], [2, 154, 9e3, 1], [3, 0, 9e3, 1], [4, 0, 134, 3], [8, 11, 327, 3], [9, 0, 9e3, 3], [10, 0, 9e3, 1], [14, 24, 197, 3], [15, 0, 9e3, 3], [17, 0, 417, 3], [18, 0, 9e3, 3], [19, 0, 190, 3], [20, 0, 85, 3], [20, 316, 353, 3], [21, 0, 9e3, 3], [25, 0, 67, 3]]) ROADS[i].q.fill(q, a, b + 1);
 VIL.settle(ROADS, PADS, POND);
 const FRIEND = (() => { const L = VIL.lots.find(l => l.id === 224), P = (u, v) => [L.x + L.tx * u + L.nx * v, L.z + L.tz * u + L.nz * v], g = P(1.6, L.f - 1.6); return { id: 224, x: g[0], z: g[1], P, home: P(0, 14), face: Math.atan2(L.nx, L.nz) }; })(); // дом подруги по разметке игрока
 DATA.people.push({ id: 'podruga', name: 'Подруга', coat: '#e79ab0', pants: '#5a6fa0', hair: '#5a3420', skirt: true, near: true, face: FRIEND.face, home: FRIEND.home, plan: [[8, FRIEND.x, FRIEND.z], [21.5, null]], lines: ['Привет! Я тебя по мотору узнала.', 'Прокатишь до магазина?', 'Заезжай вечером, чаю попьём.'] });
@@ -112,13 +125,21 @@ function roadAt(x, z, rad = 2) { // ближайшая дорога: расст�
   return { edge: best, road, idx };
 }
 const UP = (() => { const L = ROADS[2].line, X = []; let k = 0; for (let z = 385; z <= 1444; z += 4) { while (k < L.length - 2 && L[k + 1].z < z) k++; X.push(L[k].x); } return { X, at: z => X[clamp(Math.round((z - 385) / 4), 0, X.length - 1)] }; })(); // улица от перекрёстка на юг: ровный подъём
+const HILL = (() => { // горка на главной улице: от перекрёстка вверх к развилке, спуск к речке и снова вверх. Сетка 8 м: доля и высота
+  const L = ROADS[0].line, S = 8, X0 = -460, Z0 = 60, NX = 200, NZ = 110, A = new Float32Array(NX * NZ), Y = new Float32Array(NX * NZ), K = [[960, 2, 0], [1050, 2.5, 1], [1100, 4.5, 1], [1156, 7, 1], [1266, 1.4, 1], [1320, 1, 1], [1375, 8.5, 1], [1540, 3.9, 1], [1560, 3.8, 1], [1645, 1.6, 1], [1682, .4, 0]], P = [];
+  for (let k = 960; k <= 1682; k += 4) { let j = 0; while (j < K.length - 2 && K[j + 1][0] < k) j++; const a = K[j], b = K[j + 1], t = clamp((k - a[0]) / (b[0] - a[0])), e = lerp(t, t * t * (3 - 2 * t), .6); P.push([L[k].x, L[k].z, lerp(a[1], b[1], e), lerp(a[2], b[2], t)]); }
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * S, z = Z0 + j * S; let m = 1e9, w = 0, y = 0, a = 0; for (const p of P) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < m) m = d; } if (m > 230 * 230) continue; const s2 = 2 * (22 * 22 + m * .3); for (const p of P) { const g = Math.exp((m - (p[0] - x) ** 2 - (p[1] - z) ** 2) / s2); w += g; y += g * p[2]; a += g * p[3]; }
+    m = Math.sqrt(m); const n = VIL.sample(VIL.near, x, z), c = j * NX + i; Y[c] = y / w; A[c] = a / w * (1 - smooth(40, 225, m)) * lerp(smooth(10, 75, n), 1, 1 - smooth(14, 55, m)) * lerp(smooth(POND.r + 4, POND.r + 90, Math.hypot(x - POND.x, z - POND.z)) * (z > 385 ? smooth(20, 200, Math.abs(x - UP.at(z))) : 1), 1, 1 - smooth(14, 75, m)); }
+  return (x, z, h) => { const u = (x - X0) / S, v = (z - Z0) / S, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return h; const a = u - i, b = v - j, k = j * NX + i, g = q => (q[k] * (1 - a) + q[k + 1] * a) * (1 - b) + (q[k + NX] * (1 - a) + q[k + NX + 1] * a) * b, w = g(A); return w > .001 ? w > .999 ? g(Y) : h + (g(Y) - h) * w : h; };
+})();
 function H(x, z) { const h = H0(x, z); if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
 function H0(x, z) {
   let m = smooth(10, 170, Math.max(Math.abs(x) - 190, Math.abs(z) - 60)) * VIL.sample(VIL.hill, x, z);
   if (m) for (const p of PADS) m *= smooth(p[2], p[2] + 60, Math.hypot(x - p[0], z - p[1]));
   const dp = Math.hypot(x - POND.x, z - POND.z); m *= smooth(POND.r, POND.r + 60, dp);
   let h = m ? m * (8 * Math.sin(x * .0085 + 1) * Math.cos(z * .0092) + 3 * Math.sin(x * .017 + z * .012)) : 0;
-  if (z > 385 && x < 700) { const dx = x - UP.at(z), s = z - 385, n = smooth(20, 310, VIL.sample(VIL.near, x, z)); h = lerp(h, 3.9, smooth(0, 90, s) * (1 - smooth(130, 340, Math.abs(dx))) * n) + (s < 90 ? s * s / 180 : s - 45) * .03 * n * (1 - smooth(110, 640, dx)); }
+  if (z > 385 && x < 700) { const dx = x - UP.at(z), s = z - 385, n = smooth(20, 310, VIL.sample(VIL.near, x, z)); h = lerp(h, 3.9, smooth(0, 90, s) * (1 - smooth(130, 340, Math.abs(dx))) * n) + (s < 90 ? s * s / 180 : s < 390 ? s - 45 : 345 + 55 * (1 - Math.exp((390 - s) / 55))) * .03 * n * (1 - smooth(110, 640, dx)); }
+  if (z > 60 && z < 940) h = HILL(x, z, h);
   return h - Math.max(2.4 * (1 - smooth(POND.r * .5, POND.r + 5, dp)), VIL.sample(VIL.deep, x, z));
 }
 const BOUNDS = VIL.bounds;
@@ -217,7 +238,8 @@ function buildWorld(scene) {
     }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals();
     const key = 'road_' + r.type; M[key] = M[key] || new THREE.MeshLambertMaterial({ map: TEX[r.type](), polygonOffset: true, polygonOffsetFactor: r.type === 'asphalt' ? -4 : -2, polygonOffsetUnits: -4 });
-    const m = new THREE.Mesh(g, M[key]); m.receiveShadow = true; scene.add(m);
+    let mat = M[key]; if (r.type === 'asphalt') { const S = q => q === 3 ? 'bad' : q ? 'good' : 0, K = k => k ? M['road_' + k] = M['road_' + k] || new THREE.MeshLambertMaterial({ map: TEX[k](), polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -4 }) : M[key]; mat = []; for (let k = 0, s = 0; k < n; k++) if (k === n - 1 || S(r.q[k]) !== S(r.q[s])) { g.addGroup(s * seg * 6, (k - s) * seg * 6, mat.length); mat.push(K(S(r.q[s]))); s = k; } }
+    const m = new THREE.Mesh(g, mat); m.receiveShadow = true; scene.add(m);
   }
 
   // стыки: сетка по 0,8 м внутри общего контура, край темнеет обочиной

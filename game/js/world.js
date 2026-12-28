@@ -91,7 +91,11 @@ const POND = { x: -122, z: 216, r: 34 };
 const HOME = (() => { // двор игрока: дом со снимка на нижней улице. Внутри двор размечен как раньше: улица вдоль z = 0, дом в точке (-20, -24)
   const [hx, hz, a, d] = PLAN.houses[458], nx = Math.sin(a), nz = Math.cos(a), ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s = Math.sin(ry), ox = hx - nx * d, oz = hz - nz * d;
   return { on: false, ry, c, s, p: (x, z) => [ox + c * (x + 20) + s * z, oz - s * (x + 20) + c * z], at: (x, z, yaw = 0) => { const q = HOME.p(x, z); return { x: q[0], z: q[1], yaw: yaw + ry }; }, old: o => o && o.x > -35 && o.x < -1 && o.z > -38 && o.z < -3.9 }; })();
-const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VIL.F.z, 34], [176 + VIL.B.x, -372 + VIL.B.z, 16], [-346 + VIL.R.x, -252 + VIL.R.z, 16], [214, 20, 12], [246, 20, 13]];
+const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VIL.F.z, 34], [176 + VIL.B.x, -372 + VIL.B.z, 16], [-346 + VIL.R.x, -252 + VIL.R.z, 16]];
+/* места магазинов и СТО по разметке игрока. Внутри всё размечено по-старому (улица вдоль z = 0, лицом к -z), рамка переносит здание к улице от перекрёстка */
+const FR = (() => { const mk = (ox, nz, side) => { const ry = side * Math.PI / 2, c = 0, s = side, rx = -195 + (nz - 385) * .0325; return { ry, p: (x, z) => [rx + s * z, nz - s * (x - ox)], inv: (x, z) => [ox - (z - nz) / s, (x - rx) / s] }; }; return { groc: mk(48.9, 634, 1), wear: mk(76, 733.5, -1), tech: mk(214, 749, -1), sto: mk(246, 458, -1) }; })();
+let MOVE = null; const moved = (x, z) => MOVE ? MOVE.p(x, z) : [x, z];
+const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 10.5, 10.5]]; // ровные площадки под ними: x, z, полразмера
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');
@@ -99,6 +103,8 @@ for (const r of ROADS) {
   r.line.forEach((p, i) => { const k = Math.floor(p.x / RCELL) + ',' + Math.floor(p.z / RCELL); (RG[k] || (RG[k] = [])).push([p.x, p.z, r, i]); });
 }
 VIL.settle(ROADS, PADS, POND);
+const FRIEND = (() => { const L = VIL.lots.find(l => l.id === 224), P = (u, v) => [L.x + L.tx * u + L.nx * v, L.z + L.tz * u + L.nz * v], g = P(1.6, L.f - 1.6); return { id: 224, x: g[0], z: g[1], P, home: P(0, 14), face: Math.atan2(L.nx, L.nz) }; })(); // дом подруги по разметке игрока
+DATA.people.push({ id: 'podruga', name: 'Подруга', coat: '#e79ab0', pants: '#5a6fa0', hair: '#5a3420', skirt: true, near: true, face: FRIEND.face, home: FRIEND.home, plan: [[8, FRIEND.x, FRIEND.z], [21.5, null]], lines: ['Привет! Я тебя по мотору узнала.', 'Прокатишь до магазина?', 'Заезжай вечером, чаю попьём.'] });
 function roadAt(x, z, rad = 2) { // ближайшая дорога: расстояние до осевой и сама дорога
   let best = 1e9, road = null, idx = 0, rb = 1e9, ri = 0; const cx = Math.floor(x / RCELL), cz = Math.floor(z / RCELL);
   for (let i = -rad; i <= rad; i++) for (let j = -rad; j <= rad; j++) { const L = RG[(cx + i) + ',' + (cz + j)]; if (L) for (const p of L) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2, e = Math.sqrt(d) - p[2].w; if (e < best) { best = e; road = p[2]; idx = p[3]; } if (e < rb && p[2] === ROADS[0]) { rb = e; ri = p[3]; } } }
@@ -106,7 +112,8 @@ function roadAt(x, z, rad = 2) { // ближайшая дорога: расст�
   return { edge: best, road, idx };
 }
 const UP = (() => { const L = ROADS[2].line, X = []; let k = 0; for (let z = 385; z <= 1444; z += 4) { while (k < L.length - 2 && L[k + 1].z < z) k++; X.push(L[k].x); } return { X, at: z => X[clamp(Math.round((z - 385) / 4), 0, X.length - 1)] }; })(); // улица от перекрёстка на юг: ровный подъём
-function H(x, z) {
+function H(x, z) { const h = H0(x, z); if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
+function H0(x, z) {
   let m = smooth(10, 170, Math.max(Math.abs(x) - 190, Math.abs(z) - 60)) * VIL.sample(VIL.hill, x, z);
   if (m) for (const p of PADS) m *= smooth(p[2], p[2] + 60, Math.hypot(x - p[0], z - p[1]));
   const dp = Math.hypot(x - POND.x, z - POND.z); m *= smooth(POND.r, POND.r + 60, dp);
@@ -129,7 +136,7 @@ const JOINTS = [];
 function jointAt(x, z) { for (const j of JOINTS) if (Math.abs(x - j.x) < j.R && Math.abs(z - j.z) < j.R && Math.hypot(x - j.x, z - j.z) < j.R && j.f(x, z) < .1) return j.type; return null; }
 
 const colliders = []; // {x0,x1,z0,z1} или {x,z,r}
-function addBoxCol(x0, x1, z0, z1) { if (HOME.on) { const [x, z] = HOME.p((x0 + x1) / 2, (z0 + z1) / 2); return void colliders.push({ x, z, c: HOME.c, s: HOME.s, hw: Math.abs(x1 - x0) / 2, hd: Math.abs(z1 - z0) / 2 }); } colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) }); }
+function addBoxCol(x0, x1, z0, z1) { if (MOVE) { const a = MOVE.p(x0, z0), b = MOVE.p(x1, z1); x0 = a[0]; z0 = a[1]; x1 = b[0]; z1 = b[1]; } else if (HOME.on) { const [x, z] = HOME.p((x0 + x1) / 2, (z0 + z1) / 2); return void colliders.push({ x, z, c: HOME.c, s: HOME.s, hw: Math.abs(x1 - x0) / 2, hd: Math.abs(z1 - z0) / 2 }); } colliders.push({ x0: Math.min(x0, x1), x1: Math.max(x0, x1), z0: Math.min(z0, z1), z1: Math.max(z0, z1) }); }
 const CG = new Map(); let cgN = 0; // препятствия по клеткам 16 м
 function solids(x, z) { for (; cgN < colliders.length; cgN++) { const c = colliders[cgN], e = c.hw !== undefined ? Math.hypot(c.hw, c.hd) : c.r, b = c.x0 !== undefined ? [c.x0, c.x1, c.z0, c.z1] : [c.x - e, c.x + e, c.z - e, c.z + e]; for (let i = Math.floor((b[0] - 5) / 16); i <= Math.floor((b[1] + 5) / 16); i++) for (let j = Math.floor((b[2] - 5) / 16); j <= Math.floor((b[3] + 5) / 16); j++) { const k = i * 4096 + j, L = CG.get(k); L ? L.push(c) : CG.set(k, [c]); } } return CG.get(Math.floor(x / 16) * 4096 + Math.floor(z / 16)) || []; }
 function pushOut(p, r) { // выталкивает круг из препятствий, возвращает нормаль удара
@@ -146,7 +153,7 @@ function pushOut(p, r) { // выталкивает круг из препятс�
 }
 
 /* ---------- заезды: от дороги к домам, магазинам, школе, СТО и заправке ---------- */
-{ const P = DATA.people.find(o => o.id === 'panas'); Object.assign(P, { near: true, face: Math.PI + HOME.ry, home: HOME.p(-1.5, -20), plan: [[6.5, ...HOME.p(-3, -12.6)], [20, null]] }); } // дед Панас - сосед игрока
+{ const P = DATA.people.find(o => o.id === 'panas'); Object.assign(P, { near: true, face: Math.PI + HOME.ry, home: HOME.p(-1.5, -20), plan: [[6.5, ...HOME.p(-3, -12.6)], [20, null]] }); for (const [id, k] of [['olya', 'groc'], ['maryna', 'wear'], ['ihor', 'tech'], ['vasyl', 'sto']]) { const o = DATA.people.find(q => q.id === id), F = FR[k]; o.near = true; o.face += F.ry; o.home = F.p(...o.home); o.plan = o.plan.map(q => q[1] === null ? q : [q[0], ...F.p(q[1], q[2])]); } } // дед Панас - сосед игрока
 const LOTS = [[-150, -1], [-114, -1], [-57, -1], [21, -1], [62, -1], [100, -1], [140, -1], [-157, 1], [-95, 1], [-20, 1], [140, 1], [172, 1], [-20, -1], [-85, -1], [-124, 1]];
 const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z1]} - площадка
 {
@@ -154,8 +161,9 @@ const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z
   const lane = (type, w, pts, flare) => DRIVES.push({ type, w, pts, flare: flare || 0 }), yard = (x0, x1, z0, z1) => DRIVES.push({ type: 'paved', box: [x0, x1, z0, z1] }), from = (x, s) => [x, mid(x) + s * 3.3];
   for (const [x, s] of LOTS) lane('gravel', 1.5, [from(x, s), [x, s * 16.2]], 3);
   lane('gravel', 1.5, [HOME.p(-19.25, -3.3), HOME.p(-19.25, -19.2)], 3); lane('gravel', 1.3, [HOME.p(-19.25, -15.5), HOME.p(-25.2, -15.5)]); // двор игрока и сарай
-  for (const x of [55, 76, 95]) lane('paved', 2.6, [from(x, 1), [x, 9.2]], 1); yard(36.8, 52.4, 3.4, 19.3); yard(48.5, 100, 9, 12.6); yard(49, 61, 12.6, 19.2); yard(70.5, 81.5, 12.6, 18.9); yard(90.3, 99.7, 12.6, 18.7); // ряд магазинов и почта
-  lane('paved', 2.8, [from(214, 1), [214, 9.8]], 1); lane('paved', 4.2, [from(248, 1), [248, 8.4]], 1); lane('paved', 1.8, [[221.8, 12], [237.2, 12]]); // техника и СТО
+  lane('paved', 2.6, [from(95, 1), [95, 9.2]], 1); yard(90.3, 99.7, 9, 18.7); // почта
+  const fy = (F, x0, x1, z0, z1) => { const a = F.p(x0, z0), b = F.p(x1, z1); yard(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])); }, fl = (F, w, L) => lane('paved', w, L.map(q => F.p(...q)), 1);
+  fl(FR.groc, 3, [[43, 3], [43, 6]]); fl(FR.groc, 2.6, [[55, 3], [55, 9.2]]); fy(FR.groc, 36.8, 52.4, 4.2, 19.3); fy(FR.groc, 48.5, 62, 9, 19.2); fl(FR.wear, 2.6, [[76, 3], [76, 9.4]]); fy(FR.wear, 70, 82, 9, 18.9); fl(FR.tech, 2.8, [[214, 3], [214, 9.8]]); fy(FR.tech, 206.5, 222, 9, 17.4); fl(FR.sto, 4.2, [[247, 3], [247, 8.6]]);
   lane('paved', 2.4, [[283, -8.6], [288.5, -4.5], [293.5, 1], [296, 5.8]], 1); lane('paved', 2.4, [[322, -18.6], [315, -11.5], [309, -3], [307, 5.8]], 1); // заправка: въезд и выезд
   const { F, R, B } = VIL, sh = (S, L) => L.map(p => [p[0] + S.x, p[1] + S.z]); lane('gravel', 2, sh(F, [[292, 191.5], [290.6, 196], [290, 201.3]])); lane('gravel', 1.6, sh(R, [[-346, -255], [-346, -248.8]])); lane('gravel', 1.6, sh(B, [[176, -375], [179, -371], [182, -366.8]])); CIVIC.lanes(lane); // ферма, лесник, пасека
   for (const d of DRIVES) { if (d.box) { d.bb = d.box; continue; }
@@ -233,9 +241,9 @@ function buildWorld(scene) {
     const m = new THREE.Mesh(g, M['drive_' + type] = new THREE.MeshLambertMaterial({ map: TEX[type](), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 })); m.receiveShadow = true; scene.add(m);
   }
 
-  const B = new Batch(), at = (x, z, ry = 0) => { if (HOME.on) { [x, z] = HOME.p(x, z); ry += HOME.ry; } return B.base.copy(mat4(x, H(x, z), z, 0, ry, 0)); };
+  const B = new Batch(), at = (x, z, ry = 0) => { if (MOVE) { [x, z] = MOVE.p(x, z); ry += MOVE.ry; } else if (HOME.on) { [x, z] = HOME.p(x, z); ry += HOME.ry; } return B.base.copy(mat4(x, H(x, z), z, 0, ry, 0)); };
   const signs = [];
-  function sign(s, bg, fg, lx, y, lz, w, h, x, z, ry) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: TEX.sign(s, bg, fg, 512, Math.round(512 * h / w)) })); m.applyMatrix4(mat4(lx, y, lz)); m.applyMatrix4(mat4(x, H(x, z), z, 0, ry, 0)); scene.add(m); signs.push([m, s, bg, fg, w, h]); }
+  function sign(s, bg, fg, lx, y, lz, w, h, x, z, ry) { if (MOVE) { [x, z] = MOVE.p(x, z); ry += MOVE.ry; } const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: TEX.sign(s, bg, fg, 512, Math.round(512 * h / w)) })); m.applyMatrix4(mat4(lx, y, lz)); m.applyMatrix4(mat4(x, H(x, z), z, 0, ry, 0)); scene.add(m); signs.push([m, s, bg, fg, w, h]); }
   function win(x, y, z, side, frame, w = 1.05, h = 1.15) { // окно с наличником и ставнями на фасаде z или на торце x
     const r = side === 'x' ? Math.PI / 2 : 0, put = (dx, dy, dz, a, b, c, col, k = 'plain') => side === 'x' ? B.box(k, x + dz, y + dy, z - dx, c, b, a, col) : B.box(k, x + dx, y + dy, z + dz, a, b, c, col);
     const s = side === 'x' ? Math.sign(x) : Math.sign(z);
@@ -315,9 +323,9 @@ function buildWorld(scene) {
   { const x = 95, z = 22; at(x, z, Math.PI); B.box('plaster', 0, 1.6, 0, 9, 3.2, 6.4, '#cfe0ea', 0, .3); B.add('slate', gable(10, 2, 7.6), mat4(0, 3.2, 0), '#b86a4c'); B.box('wood', 0, 1.2, 3.24, 1.2, 2.2, .08, '#264d7d', 0, .8); win(-2.8, 1.7, 3.2, 'z', '#264d7d'); win(2.8, 1.7, 3.2, 'z', '#264d7d'); B.box('plain', 1.35, 1.25, 3.4, .5, .65, .3, '#1f5fae'); B.box('plain', 0, .1, 4, 3, .2, 1.6, '#9b958c');
     sign('ПОШТА', '#164a86', '#ffffff', 0, 2.75, 3.3, 3, .52, x, z, Math.PI); addBoxCol(x - 4.6, x + 4.6, z - 3.3, z + 3.3); W.post = [93, 15]; }
   // магазин одежды: внутрь можно зайти
-  { const x = 76, z = 23, T = '#2b8a9b'; at(x, z, Math.PI); const col = (a, b, c, d) => addBoxCol(x - a, x - b, z - c, z - d), wl = (a, b, y0, y1, c, d, solid = true) => { B.box('plaster', (a + b) / 2, (y0 + y1) / 2, (c + d) / 2, b - a, y1 - y0, d - c, '#f4efe2', 0, .3); if (solid) col(a, b, c, d); };
+  { MOVE = FR.wear; const x = 76, z = 23, T = '#2b8a9b'; at(x, z, Math.PI); const col = (a, b, c, d) => addBoxCol(x - a, x - b, z - c, z - d), wl = (a, b, y0, y1, c, d, solid = true) => { B.box('plaster', (a + b) / 2, (y0 + y1) / 2, (c + d) / 2, b - a, y1 - y0, d - c, '#f4efe2', 0, .3); if (solid) col(a, b, c, d); };
     wl(-5.6, 5.6, 0, 3.3, -4.1, -3.9); wl(-5.6, -5.4, 0, 3.3, -3.9, 4.1); wl(5.4, 5.6, 0, 3.3, -3.9, 4.1); wl(-5.4, -4.7, 0, 3.3, 3.9, 4.1); wl(4.7, 5.4, 0, 3.3, 3.9, 4.1); wl(-1.7, -1, 0, 3.3, 3.9, 4.1); wl(1, 1.7, 0, 3.3, 3.9, 4.1); wl(-1, 1, 2.35, 3.3, 3.9, 4.1, false);
-    for (const s of [-3.2, 3.2]) { wl(s - 1.5, s + 1.5, 0, .55, 3.9, 4.1); wl(s - 1.5, s + 1.5, 2.55, 3.3, 3.9, 4.1, false); for (const [a, b, w, h] of [[0, 2.55, 3.1, .1], [0, .55, 3.1, .1], [-1.5, 1.55, .1, 2.1], [1.5, 1.55, .1, 2.1]]) B.box('plain', s + a, b, 4.06, w, h, .16, T); const g = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), M.glass); g.applyMatrix4(mat4(s, 1.55, 4)); g.applyMatrix4(mat4(x, H(x, z), z, 0, Math.PI, 0)); scene.add(g); }
+    for (const s of [-3.2, 3.2]) { wl(s - 1.5, s + 1.5, 0, .55, 3.9, 4.1); wl(s - 1.5, s + 1.5, 2.55, 3.3, 3.9, 4.1, false); for (const [a, b, w, h] of [[0, 2.55, 3.1, .1], [0, .55, 3.1, .1], [-1.5, 1.55, .1, 2.1], [1.5, 1.55, .1, 2.1]]) B.box('plain', s + a, b, 4.06, w, h, .16, T); const g = new THREE.Mesh(new THREE.PlaneGeometry(3, 2), M.glass); g.applyMatrix4(mat4(s, 1.55, 4)); g.applyMatrix4(B.base); scene.add(g); }
     for (const q of [-1, 1]) B.box('plain', q, 1.2, 4.02, .1, 2.4, .26, T); B.box('plain', 0, 2.38, 4.02, 2.1, .1, .26, T); B.box('wood', 1.5, 1.2, 4.45, .06, 2.25, .9, T, .12, .8);
     B.box('wood', 0, .05, 0, 11, .12, 8, '#b5814f', 0, .4); B.box('plain', 0, 3.35, 0, 11.8, .22, 8.8, '#8f8c86'); B.box('plain', 0, 3.23, 0, 10.8, .04, 7.8, '#f3f0e6'); B.box('plain', 0, .06, 4.7, 3.4, .12, 1.2, '#9b958c'); B.box('plain', 0, 2.95, 4.24, 11.2, .74, .2, T);
     for (let k = 0; k < 14; k++) B.box('plain', -4.55 + k * .7, 2.5, 4.62, .7, .04, .95, k % 2 ? '#f6f2e6' : T, 0, 0, .3); sign('ОДЯГ', T, '#ffffff', 0, 2.95, 4.36, 4, .62, x, z, Math.PI);
@@ -341,7 +349,7 @@ function buildWorld(scene) {
     for (let k = 0; k < 9; k++) { const c = cl('shoes')[k % cl('shoes').length], y = .775 + (k / 3 | 0) * .55, q = 2.15 + k % 3 * .8; for (const s of [0, .15]) { B.box('plain', q + s, y + .015, -3.6, .1, .03, .29, '#f1eee8'); lf([[0, 0, .044, .13], [.04, -.02, .042, .11], [.09, -.05, .038, .06], [.12, -.055, .036, .055]], 0, q + s, y + .03, -3.6, c, 2.6); } }
     B.box('plain', 5.36, 1.25, 2.55, .05, 2, .9, '#8a5d38'); B.box('plain', 5.33, 1.25, 2.55, .03, 1.86, .76, '#c3d6de');
     }
-    W.wear = [76, 24.3]; W.racks = [[79.2, 23.3], [72.8, 23.3]]; W.wearBox = [76, 23, 5.4, 3.95]; }
+    W.wear = moved(76, 24.3); W.racks = [moved(79.2, 23.3), moved(72.8, 23.3)]; W.wearBox = [76, 23, 5.4, 3.95]; MOVE = null; }
   // остановка с мозаикой
   { const x = 22, z = 8.6; at(x, z, Math.PI); const Q = rng(5), mc = ['#2f78b7', '#f2c230', '#e9e4d2', '#d2552e', '#3a9a8a']; B.box('plain', 0, 1.25, -1.2, 5, 2.5, .2, '#d9d5c8'); for (let a = 0; a < 20; a++) for (let b = 0; b < 9; b++) { const r = Math.hypot(a - 9.5, (b - 3) * 1.1), k = r < 2.6 ? 1 : r < 6 && Math.sin(Math.atan2(b - 3, a - 9.5) * 11) > 0 ? 3 : b < 2 ? 4 : r < 8 ? 2 : 0; B.box('plain', -2.35 + a * .247, .3 + b * .247, -1.09, .22, .22, .03, mc[Q() < .1 ? Q() * 5 | 0 : k]); }
     for (const q of [-2.45, 2.45]) B.box('plain', q, 1.25, -.4, .16, 2.5, 1.7, '#2f78b7'); B.box('plain', 0, 2.6, -.2, 5.6, .16, 2.6, '#c8c4b8'); B.box('wood', 0, .5, -.75, 4, .08, .45, '#a77b4e', 0, .6); for (const q of [-1.5, 1.5]) B.box('plain', q, .25, -.75, .1, .5, .4, '#777'); addBoxCol(x - 2.6, x + 2.6, z + .95, z + 1.4); }
@@ -377,7 +385,7 @@ function buildWorld(scene) {
   const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; for (const m of VIL.streams) m.material = water.material; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
-  const free = (x, z, r) => { if (jointAt(x, z)) return false; if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x - 55) < 7 + r && z > 17 && z < 27 + r || Math.abs(x - 214) < 8.4 + r && z > 3 && z < 27 + r || Math.abs(x - 246) < 9.6 + r && z > 3 && z < 27.5 + r || CIVIC.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
+  const free = (x, z, r) => { if (jointAt(x, z)) return false; for (const f of FLATS) if (Math.abs(x - f[0]) < f[2] + r && Math.abs(z - f[1]) < f[3] + r) return false; if (CIVIC.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
   W.free = free; function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 80 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();

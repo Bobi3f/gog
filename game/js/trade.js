@@ -1,13 +1,14 @@
 // Покупки с корзиной, техника, киоск, ремонт и тюнинг на СТО, канистра
 Object.assign(Life, {
   cart: {},
-  inGroc() { const b = this.w.groc.box, e = this.pos(); return Math.abs(e.x - b[0]) < b[2] && Math.abs(e.z - b[1]) < b[3]; },
-  inTech() { const b = this.w.tech.box, e = this.pos(); return Math.abs(e.x - b[0]) < b[2] && Math.abs(e.z - b[1]) < b[3]; },
+  inBox(b, F) { const e = this.pos(), q = F.inv(e.x, e.z); return Math.abs(q[0] - b[0]) < b[2] && Math.abs(q[1] - b[1]) < b[3]; },
+  inGroc() { return this.inBox(this.w.groc.box, FR.groc); },
+  inTech() { return this.inBox(this.w.tech.box, FR.tech); },
   cartN() { return Object.values(this.cart).reduce((a, b) => a + b, 0); },
   cartSum() { return Math.round(Object.entries(this.cart).reduce((a, [k, n]) => a + DATA.items[k].price * n, 0) * 100) / 100; },
   shopTick() { Shops.lod(this.cam.position); if (this.cartN() && !this.inGroc()) { this.cart = {}; UI.toast('Неоплаченное осталось в магазине'); } },
   shopSpots(a, h) { const w = this.w, S = DATA.shop, op = h >= S.open && h < S.close, no = `Закрыто до ${S.open}:00`, n = this.cartN(), go = (p, sec) => () => { if (op) { UI.sec = sec; UI.show(p); } };
-    if (this.inGroc()) { a(w.shop[0], w.shop[1], 1.9, op ? n ? `Оплатить, ${num(this.cartSum(), 2)} ₴` : 'Касса' : no, go('shop')); if (op) for (const k in w.groc.sec) a(w.groc.sec[k][0], w.groc.sec[k][1], 1.75, S.sec[k].name, go('shop', k)); } else a(55, 18.6, 2.2, op ? 'Магазин: заходи внутрь' : no, () => {});
+    if (this.inGroc()) { a(w.shop[0], w.shop[1], 1.9, op ? n ? `Оплатить, ${num(this.cartSum(), 2)} ₴` : 'Касса' : no, go('shop')); if (op) for (const k in w.groc.sec) a(w.groc.sec[k][0], w.groc.sec[k][1], 1.75, S.sec[k].name, go('shop', k)); } else a(...FR.groc.p(55, 18.6), 2.2, op ? 'Магазин: заходи внутрь' : no, () => {});
     a(w.tech.at[0], w.tech.at[1], 1.9, op ? 'Купить запчасти' : no, go('tech')); if (op && this.inTech()) a(w.tech.show[0], w.tech.show[1], 2, 'Мотоциклы на выставке', () => UI.say('Игорь', 'Это образцы, их не продаю. Зато запчасти есть на любой вкус.'));
     a(w.sto.at[0], w.sto.at[1], 2.3, h >= DATA.sto.open && h < DATA.sto.close ? 'СТО: ремонт и тюнинг' : `СТО закрыто до ${DATA.sto.open}:00`, () => { if (h >= DATA.sto.open && h < DATA.sto.close) UI.show('sto'); }); a(w.kiosk[0], w.kiosk[1], 1.6, 'Киоск', () => UI.show('kiosk')); },
   shopAct(a, x) { const t = DATA.items[x], C = this.cart;
@@ -21,7 +22,7 @@ Object.assign(Life, {
     if (a === 'stofix') { const L = x === 'all' ? Object.keys(DATA.repairs).filter(k => this.stoCost(k)) : [x], s = L.reduce((q, k) => q + this.stoCost(k), 0); if (!s || !this.atSto(m)) return; if (m.on) return UI.toast('Сначала заглуши мотор'); if (!pay(s, .25 * L.length)) return; for (const k of L) m[k] = 1; if (this.fix && L.includes(this.fix.k)) this.fix = null; this.stat.repair += L.length; Sound.good(); UI.toast('Готово, мотоцикл как новый'); this.next(8); }
     if (a === 'stowash') { const car = x === 'car'; if ((car ? c.dirt : this.dirt) < .02 || !this.atSto(car ? c : m) || !pay(DATA.sto.wash[x], .2)) return; if (car) c.dirt = 0; else this.dirt = 0; this.stat.wash = (this.stat.wash || 0) + 1; Sound.good(); UI.toast('Блестит как новый!'); }
     if (a === 'stotune') { const t = DATA.sto.tune[x]; if (this.tune[x] || !this.atSto(t.car ? c : m) || !pay(t.price, .5)) return; this.tune[x] = 1; this.tuned(); Sound.good(); UI.toast(t.name + ': установлено'); }
-    if (a === 'stotow') { if (this.drv || !pay(DATA.sto.tow, .3)) return; const [gx, gz] = this.w.sto.gate; if (x === 'car') { Object.assign(c, { x: gx + 5, z: gz - 9.5, yaw: Math.PI, v: 0, gear: 0, on: false }); this.carClear(); } else Object.assign(m, { x: gx, z: gz - 9.5, yaw: Math.PI, v: 0, gear: 0, on: false }); UI.toast('Привезли, стоит у ворот'); }
+    if (a === 'stotow') { if (this.drv || !pay(DATA.sto.tow, .3)) return; const [gx, gz] = FR.sto.inv(...this.w.sto.gate), [px, pz] = FR.sto.p(x === 'car' ? gx + 5 : gx, gz - 9.5), yaw = Math.PI + FR.sto.ry; if (x === 'car') { Object.assign(c, { x: px, z: pz, yaw, v: 0, gear: 0, on: false }); this.carClear(); } else Object.assign(m, { x: px, z: pz, yaw, v: 0, gear: 0, on: false }); UI.toast('Привезли, стоит у ворот'); }
     this.save(); },
   tuned() { const t = this.tune || (this.tune = {}); for (const b of this.bikes) { b.sim.kP = t.mp ? 1.14 : 1; b.sim.kB = t.mb ? 1.18 : 1; } this.car.kP = t.cp ? 1.14 : 1; this.car.kB = t.cb ? 1.15 : 1; },
   pour() { // канистра: в то, что стоит рядом, или в то, на чём сидим

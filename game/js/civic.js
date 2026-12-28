@@ -1,7 +1,7 @@
 // Общественные здания села: школа, сельсовет, клуб, ФАП, памятники, старая баня. Места в плане, лицом туда, куда смотрит ry.
 const CIVIC = {
   school: { x: -109, z: 726.6, ry: .1, l: 71.5, w: 11 }, gym: { x: -82.4, z: 702.4, ry: -1.5, l: 30, w: 10 },
-  council: { x: -121, z: 793, ry: Math.PI, l: 19, w: 10 }, fap: { x: -93, z: 791, ry: Math.PI, l: 13, w: 8 },
+  council: { x: -209, z: 576.5, ry: Math.PI / 2, l: 19, w: 10 }, fap: { x: -206.5, z: 526.5, ry: Math.PI / 2, l: 13, w: 8 },
   club: { x: -141, z: 823, ry: -Math.PI / 2, l: 16, w: 26 }, bath: { x: -213, z: 806, ry: Math.PI / 2, l: 12, w: 8 },
   soldier: { x: -153, z: 795, ry: -Math.PI / 2, l: 8, w: 8 }, poet: { x: -97.6, z: 748.6, ry: .1, l: 5, w: 5 },
   p(o, u, v) { const c = Math.cos(o.ry), s = Math.sin(o.ry); return [o.x + c * u + s * v, o.z - s * u + c * v]; }, // из мерок здания в мерки села
@@ -10,7 +10,7 @@ const CIVIC = {
   near(x, z, r) { for (const [a, b, ry, l, w] of this.list().concat([[-106.7, 749.5, .1, 76, 42]])) { const c = Math.cos(ry), s = Math.sin(ry), dx = x - a, dz = z - b; if (Math.abs(dx * c - dz * s) < l / 2 + r && Math.abs(dx * s + dz * c) < w / 2 + r) return true; } return false; },
   lanes(lane) { // подходы и площади
     const S = this.school, P = (o, u, v) => this.p(o, u, v); lane('paved', 2.4, [P(S, 0, 8), P(S, 0, 41)], 1.5); lane('paved', 2.6, [P(S, -20, 8.6), P(S, 20, 8.6)]); lane('paved', 2.7, [P(S, 3, 33.6), P(S, 27, 33)]);
-    lane('paved', 8, [[-174, 797], [-146, 797]]); lane('paved', 2.4, [[-146, 781], [-88, 781]]); lane('paved', 1.7, [P(this.council, 0, 6), [-121, 768]], 1.5); lane('paved', 1.5, [P(this.fap, 0, 5), [-93, 781]]); lane('paved', 3, [[-176, 823], [-158, 823]], 2); lane('gravel', 1.4, [[-184, 806], [-207, 806]], 1);
+    lane('paved', 8, [[-174, 797], [-146, 797]]); lane('paved', 2, [P(this.council, 0, 6), [-191, 576.5]], 1.5); lane('paved', 1.3, [P(this.council, -9, 9.6), P(this.council, 9, 9.6)]); lane('paved', 2, [P(this.fap, 0, 5), [-192, 526.5]], 1.5); lane('paved', 3, [[-176, 823], [-158, 823]], 2); lane('gravel', 1.4, [[-184, 806], [-207, 806]], 1);
   },
   build({ at, obb, sign, colliders, M }) {
     const W0 = '#f3f1ea', GL = '#38505f', st = (B, x, z, w, n, d = .34) => { for (let k = 0; k < n; k++) B.box('plain', x, .08 + k * .15 - .5, z - k * d, w, 1.15, .9 + d, k % 2 ? '#aaa59a' : '#a19c91'); };

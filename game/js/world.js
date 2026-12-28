@@ -71,6 +71,8 @@ const TEX = {
     g.fillStyle = 'rgba(232,230,220,.8)'; g.fillRect(w / 2 - 4, 60, 8, 190); g.fillStyle = 'rgba(110,108,108,.7)'; for (let k = 0; k < 40; k++) g.fillRect(w / 2 - 4 + R() * 8, 60 + R() * 190, 3, 3);
     for (const s of [0, 1]) { const q = g.createLinearGradient(s ? w : 0, 0, s ? w - 26 : 26, 0); q.addColorStop(0, 'rgba(150,130,95,.95)'); q.addColorStop(1, 'rgba(150,130,95,0)'); g.fillStyle = q; g.fillRect(s ? w - 26 : 0, 0, 26, h); }
   }),
+  gravel: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#b1a58e'; g.fillRect(0, 0, w, h); speckle(g, w, h, 1500, ['rgba(96,86,70,.35)', 'rgba(226,218,200,.4)', 'rgba(130,126,120,.4)'], 1, 4, 11); for (const x of [68, 188]) { const q = g.createLinearGradient(x - 26, 0, x + 26, 0); q.addColorStop(0, 'rgba(98,84,62,0)'); q.addColorStop(.5, 'rgba(98,84,62,.42)'); q.addColorStop(1, 'rgba(98,84,62,0)'); g.fillStyle = q; g.fillRect(x - 26, 0, 52, h); } g.fillStyle = 'rgba(112,130,66,.5)'; for (let k = 0, R = rng(16); k < 150; k++) g.fillRect(114 + R() * 28, R() * h, 2, 5); }),
+  paved: () => canvasTex(256, 256, (g, w, h) => { const R = rng(41); for (const x of [0, 128]) for (const y of [0, 128]) { const v = 148 + R() * 16 | 0; g.fillStyle = `rgb(${v},${v - 3},${v - 10})`; g.fillRect(x, y, 128, 128); } speckle(g, w, h, 500, ['rgba(70,66,60,.14)', 'rgba(225,220,208,.2)'], 1, 6, 12); g.fillStyle = 'rgba(74,72,60,.75)'; for (const q of [0, 128]) { g.fillRect(q, 0, 3, h); g.fillRect(0, q, w, 3); } g.fillStyle = 'rgba(104,124,62,.6)'; for (let k = 0; k < 60; k++) { const q = R() < .5 ? 0 : 128, e = R() * 256; R() < .5 ? g.fillRect(q, e, 4, 8) : g.fillRect(e, q, 8, 4); } }),
   dirt: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#a88f66'; g.fillRect(0, 0, w, h); speckle(g, w, h, 700, ['rgba(90,70,45,.3)', 'rgba(210,190,150,.35)'], 1, 8, 3); for (const x of [62, 194]) { g.fillStyle = 'rgba(105,82,54,.5)'; g.fillRect(x - 20, 0, 40, h); } g.fillStyle = 'rgba(120,135,70,.55)'; for (let k = 0, R = rng(6); k < 260; k++) g.fillRect(110 + R() * 36, R() * h, 2, 6); }),
   plaster: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, w, h); speckle(g, w, h, 260, ['rgba(255,255,255,.25)', 'rgba(150,135,110,.05)', 'rgba(120,110,95,.04)'], 4, 20, 5); }),
   slate: () => canvasTex(256, 256, (g, w, h) => { for (let x = 0; x < w; x += 16) { const q = g.createLinearGradient(x, 0, x + 16, 0); q.addColorStop(0, '#9b9d9c'); q.addColorStop(.5, '#d6d7d3'); q.addColorStop(1, '#8d8f8f'); g.fillStyle = q; g.fillRect(x, 0, 16, h); } g.fillStyle = 'rgba(50,50,50,.45)'; g.fillRect(0, 124, w, 4); g.fillRect(0, 252, w, 4); speckle(g, w, h, 90, ['rgba(90,100,60,.22)', 'rgba(60,60,60,.18)'], 3, 15, 7); }),
@@ -124,6 +126,31 @@ function pushOut(p, r) { // выталкивает круг из препятс�
   return hit;
 }
 
+/* ---------- заезды: от дороги к домам, магазинам, школе, СТО и заправке ---------- */
+const LOTS = [[-150, -1], [-114, -1], [-57, -1], [21, -1], [62, -1], [100, -1], [140, -1], [-157, 1], [-95, 1], [-20, 1], [140, 1], [172, 1]];
+const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z1]} - площадка
+{
+  const mid = x => { let b = 1e9, z = 0; for (const p of ROADS[0].line) if (p.z > -60 && Math.abs(p.x - x) < b) { b = Math.abs(p.x - x); z = p.z; } return z; };
+  const lane = (type, w, pts, flare) => DRIVES.push({ type, w, pts, flare: flare || 0 }), yard = (x0, x1, z0, z1) => DRIVES.push({ type: 'paved', box: [x0, x1, z0, z1] }), from = (x, s) => [x, mid(x) + s * 3.3];
+  for (const [x, s] of LOTS) lane('gravel', 1.5, [from(x, s), [x, s * 16.2]], 3);
+  lane('gravel', 1.5, [from(-19.25, -1), [-19.25, -19.2]], 3); lane('gravel', 1.3, [[-19.25, -15.5], [-25.2, -15.5]]); // двор игрока и сарай
+  for (const x of [55, 76, 95]) lane('paved', 2.6, [from(x, 1), [x, 9.2]], 1); yard(36.8, 52.4, 3.4, 19.3); yard(48.5, 100, 9, 12.6); yard(49, 61, 12.6, 19.2); yard(70.5, 81.5, 12.6, 18.9); yard(90.3, 99.7, 12.6, 18.7); // ряд магазинов и почта
+  lane('paved', 2.6, [from(-85, -1), [-85, -19.4]], 1); yard(-95, -75, -14, -8.4); // школа
+  lane('paved', 2.8, [from(214, 1), [214, 9.8]], 1); lane('paved', 4.2, [from(248, 1), [248, 8.4]], 1); lane('paved', 1.8, [[221.8, 12], [237.2, 12]]); // техника и СТО
+  lane('paved', 2.4, [[283, -8.6], [288.5, -4.5], [293.5, 1], [296, 5.8]], 1); lane('paved', 2.4, [[322, -18.6], [315, -11.5], [309, -3], [307, 5.8]], 1); // заправка: въезд и выезд
+  lane('gravel', 1.9, [[-124, 31], [-124, 39.4]]); lane('gravel', 2, [[292, 191.5], [290.6, 196], [290, 201.3]]); lane('gravel', 1.6, [[-346, -255], [-346, -248.8]]); lane('gravel', 1.6, [[176, -375], [179, -371], [182, -366.8]]); // церковь, ферма, лесник, пасека
+  for (const d of DRIVES) { if (d.box) { d.bb = d.box; continue; }
+    const c = new THREE.CatmullRomCurve3(d.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); d.len = c.getLength(); d.line = c.getSpacedPoints(Math.ceil(d.len)); const X = d.line.map(p => p.x), Z = d.line.map(p => p.z); d.bb = [Math.min(...X) - d.w, Math.max(...X) + d.w, Math.min(...Z) - d.w, Math.max(...Z) + d.w]; }
+}
+function driveAt(x, z) { // насколько далеко край ближайшего заезда; меньше нуля - стоим на нём
+  let e = 9, type = null;
+  for (const d of DRIVES) { const b = d.bb, o = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); if (o >= e) continue; let q = o;
+    if (!d.box) { q = 1e9; const L = d.line; for (let i = 1; i < L.length; i++) { const a = L[i - 1], c = L[i], dx = c.x - a.x, dz = c.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); q = Math.min(q, Math.hypot(x - a.x - dx * t, z - a.z - dz * t)); } q -= d.w; }
+    if (q < e) { e = q; type = d.type; } }
+  return { edge: e, type };
+}
+function surfAt(x, z) { const a = roadAt(x, z); if (a.edge < .3) return a.road.type; const d = driveAt(x, z); return d.edge < .2 ? d.type === 'paved' ? 'asphalt' : 'dirt' : 'grass'; }
+
 /* ---------- сборка мира ---------- */
 function buildWorld(scene) {
   const W = { mats: {} }, M = W.mats, R = rng(77);
@@ -164,6 +191,17 @@ function buildWorld(scene) {
     const m = new THREE.Mesh(g, M[key]); m.receiveShadow = true; scene.add(m);
   }
 
+  // заезды: каждая поверхность одной сеткой
+  for (const type of ['gravel', 'paved']) {
+    const p = [], u = [], id = [], y0 = type === 'paved' ? .055 : .045, put = (x, z, a, b) => { p.push(x, H(x, z) + y0, z); u.push(a, b); };
+    for (const d of DRIVES) { if (d.type !== type) continue; const v0 = p.length / 3;
+      if (d.box) { const [a, b, s, e] = d.box, n = Math.ceil((b - a) / 5), m = Math.ceil((e - s) / 5); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = lerp(a, b, i / n), z = lerp(s, e, j / m); put(x, z, x / 4, z / 4); if (i < n && j < m) { const k = v0 + j * (n + 1) + i; id.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } } continue; }
+      const L = d.line, n = L.length, l = d.len / (n - 1); for (let k = 0; k < n; k++) { const a = L[Math.max(0, k - 1)], b = L[Math.min(n - 1, k + 1)], dx = b.x - a.x, dz = b.z - a.z, q = Math.hypot(dx, dz), w = d.w + (d.flare & 1 ? 1.9 * (1 - smooth(.4, 4.2, k * l)) : 0) + (d.flare & 2 ? 1.1 * smooth(4.5, 1.5, (n - 1 - k) * l) : 0);
+        for (let s = 0; s <= 4; s++) { const o = (s / 4 - .5) * 2 * w, x = L[k].x - dz / q * o, z = L[k].z + dx / q * o; type === 'paved' ? put(x, z, x / 4, z / 4) : put(x, z, .5 + o / 3.2, k * l / 3.2); if (k < n - 1 && s < 4) { const v = v0 + k * 5 + s; id.push(v, v + 1, v + 5, v + 1, v + 6, v + 5); } } } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals();
+    const m = new THREE.Mesh(g, M['drive_' + type] = new THREE.MeshLambertMaterial({ map: TEX[type](), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 })); m.receiveShadow = true; scene.add(m);
+  }
+
   const B = new Batch(), at = (x, z, ry = 0) => B.base.copy(mat4(x, H(x, z), z, 0, ry, 0));
   const signs = [];
   function sign(s, bg, fg, lx, y, lz, w, h, x, z, ry) { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), new THREE.MeshLambertMaterial({ map: TEX.sign(s, bg, fg, 512, Math.round(512 * h / w)) })); m.applyMatrix4(mat4(lx, y, lz)); m.applyMatrix4(mat4(x, H(x, z), z, 0, ry, 0)); scene.add(m); signs.push([m, s, bg, fg, w, h]); }
@@ -192,7 +230,7 @@ function buildWorld(scene) {
   }
   const walls = ['#ffffff', '#dfeaf0', '#f6e7bf', '#ffffff', '#e4ecd8', '#f3ddcb'], trims = ['#2f6fae', '#2f7d5b', '#2f6fae', '#a8452f', '#2b8a9b'], roofs = ['#c9c9c4', '#b5b8b8', '#b86a4c', '#c9c9c4'];
   // дома по обе стороны улицы; пропуски - дом игрока, магазин, почта, церковь
-  const lots = [[-150, -1], [-114, -1], [-57, -1], [21, -1], [62, -1], [100, -1], [140, -1], [-157, 1], [-95, 1], [-20, 1], [140, 1], [172, 1]];
+  const lots = LOTS;
   lots.forEach(([x, s], k) => {
     house(x, s * 22, s > 0 ? Math.PI : 0, { wall: walls[k % 6], trim: trims[k % 5], roof: roofs[k % 4], w: 8.4 + k % 3 * .7 });
     const c = ['#5c86a8', '#7c9a6a', '#b9b2a2', '#a77b4e'][k % 4]; fence(x - 11, s * 9.5, x + 11, s * 9.5, c, [9, 13]); fence(x - 11, s * 9.5, x - 11, s * 33, c); fence(x + 11, s * 9.5, x + 11, s * 33, c);
@@ -302,7 +340,7 @@ function buildWorld(scene) {
   house(182, -362, Math.PI, { wall: '#f6e7bf', trim: '#a8452f', roof: '#b86a4c', w: 7, d: 6 }); for (let k = 0; k < 8; k++) { at(166 + k % 4 * 2, -366 + (k >> 2) * 2.4); B.box('wood', 0, .55, 0, .6, .7, .6, ['#d8b52c', '#5c86a8', '#e2ddcc'][k % 3], 0, .8); B.box('plain', 0, .95, 0, .75, .1, .75, '#8f9698'); }
   // столбы с проводами вдоль улицы и трассы
   { const line = ROADS[0].line, tops = []; let last = null;
-    for (let k = 0; k < line.length; k += 14) { const a = line[k], b = line[(k + 1) % line.length], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, x = a.x - dz / l * 6.6, z = a.z + dx / l * 6.6; if (Math.abs(x - 300) < 16 && z > 0 || Math.abs(x - 22) < 5 && z > 0 || Math.abs(x - 112) < 3 || roadAt(x, z).edge < 1) { continue; } at(x, z, Math.atan2(dx, dz)); B.cyl('plain', 0, 3.6, 0, .14, .1, 7.4, '#8a7a66', 7); B.box('plain', 0, 6.8, 0, 1.7, .1, .1, '#8a7a66'); colliders.push({ x, z, r: .16 }); const y = H(x, z) + 6.9, p = [[x - dz / l * .75, y, z + dx / l * .75], [x + dz / l * .75, y, z - dx / l * .75]]; if (last && Math.hypot(last[0][0] - x, last[0][2] - z) < 60) tops.push([last, p]); last = p; }
+    for (let k0 = 0; k0 < line.length; k0 += 14) { let k = k0; for (const o of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 6, -6]) { const i = (k0 + o + line.length) % line.length, a = line[i], b = line[(i + 1) % line.length], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; if (driveAt(a.x - dz / l * 6.6, a.z + dx / l * 6.6).edge > 1.2) { k = i; break; } } const a = line[k], b = line[(k + 1) % line.length], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, x = a.x - dz / l * 6.6, z = a.z + dx / l * 6.6; if (Math.abs(x - 300) < 16 && z > 0 || Math.abs(x - 22) < 5 && z > 0 || Math.abs(x - 112) < 3 || roadAt(x, z).edge < 1) { continue; } at(x, z, Math.atan2(dx, dz)); B.cyl('plain', 0, 3.6, 0, .14, .1, 7.4, '#8a7a66', 7); B.box('plain', 0, 6.8, 0, 1.7, .1, .1, '#8a7a66'); colliders.push({ x, z, r: .16 }); const y = H(x, z) + 6.9, p = [[x - dz / l * .75, y, z + dx / l * .75], [x + dz / l * .75, y, z - dx / l * .75]]; if (last && Math.hypot(last[0][0] - x, last[0][2] - z) < 60) tops.push([last, p]); last = p; }
     const pos = []; for (const [p, q] of tops) for (const w of [0, 1]) for (let s = 0; s < 6; s++) for (const e of [s, s + 1]) { const t = e / 6; pos.push(lerp(p[w][0], q[w][0], t), lerp(p[w][1], q[w][1], t) - Math.sin(t * Math.PI) * .7, lerp(p[w][2], q[w][2], t)); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x2a2a2e }))); }
   Shops.build({ B, M, at, sign, signs, addBoxCol, colliders, scene, W });
@@ -317,7 +355,7 @@ function buildWorld(scene) {
   const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
-  const free = (x, z, r) => { if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x - 55) < 7 + r && z > 17 && z < 27 + r || Math.abs(x - 214) < 8.4 + r && z > 3 && z < 27 + r || Math.abs(x - 246) < 9.6 + r && z > 3 && z < 27.5 + r || Math.abs(x + 85) < 14 + r && z > -36 && z < -16 + r) return false; if (roadAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of colliders) if (c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
+  const free = (x, z, r) => { if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x - 55) < 7 + r && z > 17 && z < 27 + r || Math.abs(x - 214) < 8.4 + r && z > 3 && z < 27 + r || Math.abs(x - 246) < 9.6 + r && z > 3 && z < 27.5 + r || Math.abs(x + 85) < 14 + r && z > -36 && z < -16 + r) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of colliders) if (c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
   W.free = free; function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 60 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();

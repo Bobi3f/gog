@@ -159,15 +159,15 @@ function buildWorld(scene) {
 
   // рельеф
   const step = 10, nx = (BOUNDS.x1 - BOUNDS.x0) / step, nz = (BOUNDS.z1 - BOUNDS.z0) / step, P = [], C = [], U = [], I = [];
-  const cg = lin('#7f9a45'), cg2 = lin('#a0a350'), wheat = lin('#d6b264'), plow = lin('#7c5a3c'), dry = lin('#b39f68'), sunf = lin('#8a8b3c'), sand = lin('#c2ab78'), reed = lin('#5f8a34'), c = new THREE.Color();
+  const cg = lin('#7f9a45'), cg2 = lin('#a0a350'), wheat = lin('#d6b264'), plow = lin('#7c5a3c'), dry = lin('#b39f68'), sunf = lin('#8a8b3c'), sand = lin('#c2ab78'), reed = lin('#5f8a34'), c = new THREE.Color(), tc = new THREE.Color();
   for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) {
     const x = BOUNDS.x0 + i * step, z = BOUNDS.z0 + j * step; { const k = VIL.cell(x, z); P.push(x, H(x, z) - (Math.hypot(x - POND.x, z - POND.z) < 38 || k >= 0 && VIL.deep[k] > .02 ? 1.2 : 0), z); } U.push(x / 7, z / 7); ground(x, z); C.push(c.r, c.g, c.b);
   }
   function ground(x, z) {
     c.copy(cg).lerp(cg2, clamp(.5 + .5 * Math.sin(x * .021 + Math.sin(z * .017) * 2)) * .8);
     { const n = VIL.sample(VIL.near, x, z), e = smooth(30, 130, Math.max(Math.abs(x) - 190, Math.abs(z) - 60)); c.lerp(dry, .62 * smooth(45, 150, n) * e); } // у воды зелено, на буграх трава выгорела
-    const f = fieldAt(x, z); if (f) c.lerp({ wheat, plow, sun: sunf }[f], .92);
-    { const n = VIL.sample(VIL.near, x, z); if (n < 70) c.lerp(reed, .6 * (1 - smooth(14, 60, n))); } const dp = Math.hypot(x - POND.x, z - POND.z); c.lerp(sand, .75 * (1 - smooth(POND.r - 1, POND.r + 7, dp)));
+    const f = fieldAt(x, z); if (f) c.lerp({ wheat, plow, sun: sunf, stub: wheat }[f], .92); { const i = VIL.cell(x, z) * 4, a = i < 0 ? 0 : VIL.tint[i + 3]; if (a) c.lerp(tc.setRGB(VIL.tint[i] / 262, VIL.tint[i + 1] / 268, Math.min(1, VIL.tint[i + 2] / 212)).convertSRGBToLinear(), a > 220 ? .96 : .92); } // цвет земли со снимка
+    { const n = VIL.sample(VIL.near, x, z); if (n < 70) c.lerp(reed, (VIL.tint[Math.max(0, VIL.cell(x, z)) * 4 + 3] ? .18 : .6) * (1 - smooth(14, 60, n))); } const dp = Math.hypot(x - POND.x, z - POND.z); c.lerp(sand, .75 * (1 - smooth(POND.r - 1, POND.r + 7, dp)));
   }
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const a = j * (nx + 1) + i, b = a + nx + 1, k = (j / 32 | 0) * 64 + (i / 32 | 0); (I[k] || (I[k] = [])).push(a, b, a + 1, b, b + 1, a + 1); }
   const tg = new THREE.BufferGeometry(); tg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); tg.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); tg.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); tg.setIndex(I.flat()); tg.computeVertexNormals();
@@ -346,7 +346,7 @@ function buildWorld(scene) {
   Shops.build({ B, M, at, sign, signs, addBoxCol, colliders, scene, W });
   // указатели на въездах
   for (const [r, k] of [[1, 296], [2, 230], [3, 40], [4, 60]]) { const L = ROADS[r].line, a = L[k] || L[L.length - 12], b = L[L.indexOf(a) + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), x = a.x + dz / l * 5.6, z = a.z - dx / l * 5.6, ry = Math.atan2(dx, dz); at(x, z, ry); for (const q of [-1.1, 1.1]) B.cyl('plain', q, 1, 0, .04, .04, 2, '#8d8f90', 6); sign(VIL.name, '#ffffff', '#16181b', 0, 2, .05, 2.8, .7, x, z, ry); B.box('plain', 0, 2, 0, 2.8, .7, .04, '#d9dcda'); }
-  VIL.build({ M, scene, colliders, addBoxCol, sign, terrain: terrain.material, ground: W.ground });
+  VIL.build({ M, scene, colliders, addBoxCol, sign, terrain: terrain.material, ground: W.ground }); W.posts = VIL.post2;
 
   M.shine = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: lin('#ffe9a8') });
   Object.assign(W, { built: B.build(M, scene) }); Shops.finish(M, scene); for (const s of signs) s[0].receiveShadow = true;
@@ -384,17 +384,18 @@ function buildWorld(scene) {
     for (const im of W.treeF) { let n = 0, k = 0; for (const t of im.userData.L) { n = n * 31 + (t.im.visible ? 1 : 2) | 0; } if (n === im.userData.k) continue; im.userData.k = n; for (const t of im.userData.L) if (!t.im.visible) im.setMatrixAt(k++, t.m); im.count = k; im.visible = k > 0; im.instanceMatrix.needsUpdate = true; } };
   const lists = { poplar: [], birch: [], apple: [], pine: [], bush: [], sun: [] };
   const line = ROADS[0].line; // тополя вдоль трассы
-  for (let k = 0; k < line.length - 1; k += 5) { const a = line[k], b = line[k + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; if (Math.abs(a.x) < 205 && Math.abs(a.z) < 60) continue; for (const s of [-1, 1]) { const x = a.x - dz / l * 11 * s, z = a.z + dx / l * 11 * s; const oc = VIL.cell(x, z); if (R() < .6 && free(x, z, 3) && !VIL.occ[oc]) lists.poplar.push([x, z, .85 + R() * .4, R() * 6, 1]); } }
-  for (let k = 0; k < 900 && lists.pine.length + lists.birch.length < 430; k++) { const x = VIL.R.x - 560 + R() * 420, z = VIL.R.z - 480 + R() * 440, d = Math.hypot((x - VIL.R.x + 350) / 200, (z - VIL.R.z + 262) / 210); if (d < 1 && free(x, z, 4)) lists[R() < .6 ? 'pine' : 'birch'].push([x, z, .9 + R() * .6, R() * 6, 1]); }
+
+
   for (const [x, s] of [...lots, [-20, -1]]) for (let k = 0; k < 4; k++) { const a = x - 8 + R() * 16, b = s * (29 + R() * 12); if (free(a, b, 1.6)) lists.apple.push([a, b, .8 + R() * .4, R() * 6, 1]); }
-  for (let k = 0; k < 500 && lists.bush.length < 170; k++) { const x = -400 + R() * 1100, z = -420 + R() * 1000, oc = VIL.cell(x, z); if (free(x, z, 3) && !fieldAt(x, z) && !VIL.occ[oc]) lists.bush.push([x, z, .7 + R() * .9, R() * 6, 1]); }
+
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28, x = POND.x + Math.cos(a) * (POND.r + 7 + R() * 5), z = POND.z + Math.sin(a) * (POND.r + 7 + R() * 5); if (free(x, z, 3)) lists.birch.push([x, z, .7 + R() * .4, R() * 6, 1]); }
   { const ok = (x, z, r) => free(x, z, r) && VIL.sample(VIL.deep, x, z) < .55, put = (k, x, z, s) => lists[k].push([x, z, s, R() * 6, 1]);
-    for (const t of VIL.trees) if (ok(t[0], t[1], 1.4)) put(t[2] < .75 ? 'apple' : 'birch', t[0], t[1], .75 + t[2] * .4); for (const t of VIL.bushes) if (ok(t[0], t[1], .8)) put('bush', t[0], t[1], .6 + R() * .4);
-    for (const L of VIL.belts) VIL.walk(L, 7, (x, z, dx, dz) => { for (const s of [-4, 4]) { const a = x - dz * s + (R() - .5) * 4, b = z + dx * s + (R() - .5) * 4; if (R() < .85 && ok(a, b, 2)) put(R() < .5 ? 'poplar' : R() < .8 ? 'birch' : 'bush', a, b, .8 + R() * .5); } });
-    for (const L of VIL.smoothRivers) for (let k = 0; k < L.length - 1; k += 3) for (const s of [-1, 1]) { const a = L[k], b = L[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = s * (a[2] + 9 + R() * 14), x = a[0] - (b[1] - a[1]) / l * o, z = a[1] + (b[0] - a[0]) / l * o, q = R(); if (q < .8 && ok(x, z, 2) && !(VIL.lots.length && VIL.kind[VIL.cell(x, z)])) put(q < .36 ? 'bush' : q < .55 ? 'birch' : 'poplar', x, z, .7 + R() * .7); }
-    for (const [gx, gz, gr] of VIL.groves) for (let k = 0; k < gr * 1.5; k++) { const a = R() * 6.28, d = Math.sqrt(R()) * gr, x = gx + Math.cos(a) * d, z = gz + Math.sin(a) * d; if (ok(x, z, 2.5) && VIL.occ[VIL.cell(x, z)] !== 1) put(R() < .45 ? 'birch' : R() < .6 ? 'bush' : 'poplar', x, z, .8 + R() * .5); }
-    for (let k = 0; k < 230; k++) { const a = R() * 6.28, d = Math.sqrt(R()), x = VIL.park[0] + Math.cos(a) * d * 100, z = VIL.park[1] + Math.sin(a) * d * 80; if (ok(x, z, 3) && VIL.occ[VIL.cell(x, z)] !== 1) put(R() < .5 ? 'birch' : 'poplar', x, z, .9 + R() * .5); } }
+    const TR = PLAN.trees; for (let k = 0; k < TR.length; k += 3) { const x = TR[k] / 2, z = TR[k + 1] / 2, yard = TR[k + 2] & 1, r = TR[k + 2] >> 1, q = R(); if (!ok(x, z, 1.3)) continue; const s = .72 + r * .055 + R() * .2; if (r < 3 && q < .4) put('bush', x, z, s); else if (yard && r < 6 && q < .72) put('apple', x, z, s); else put(q < .55 ? 'birch' : 'poplar', x, z, s); } // каждое дерево - крона со снимка
+    for (const t of VIL.bushes) if (ok(t[0], t[1], .8)) put('bush', t[0], t[1], .6 + R() * .4); }
+
+
+
+
   VIL.crowns = ['poplar', 'birch', 'apple', 'pine', 'bush'].flatMap(k => lists[k].map(t => [t[0], t[1], k === 'bush' ? 1.6 : 3.1]));
   for (let a = 188; a < 262; a += 1.55) for (let b = 26; b < 96; b += 1.9) { const x = a + R() * .5, z = b + R() * .5; if (fieldAt(x, z) === 'sun' && !(z < 30.5 && (Math.abs(x - 214) < 10 || Math.abs(x - 246) < 11))) lists.sun.push([x, z, .95 + R() * .3, .4 + R() * .5 - 1, 1]); }
   for (const k of ['poplar', 'birch', 'apple', 'pine']) for (const t of lists[k]) colliders.push({ x: t[0], z: t[1], r: .25 * t[2] });
@@ -405,12 +406,12 @@ function buildWorld(scene) {
   // трава
   const tm = Gfx.leafy(new THREE.MeshLambertMaterial({ map: TEX.tuft(), alphaTest: .4, vertexColors: true }), 'position.y*.45', 'tuft');
   const tuft = (() => { const g = new THREE.BufferGeometry(), p = [], u = [], n = [], c = [], id = [], q = lin('#a9bd5c'); for (const a of [0, 1.05, 2.1]) { const x = Math.cos(a) * .55, z = Math.sin(a) * .55, o = p.length / 3; p.push(-x, 0, -z, x, 0, z, x, .5, z, -x, .5, -z); u.push(0, 0, 1, 0, 1, 1, 0, 1); for (let k = 0; k < 4; k++) { n.push(0, 1, 0); const v = k < 2 ? .55 : 1; c.push(q.r * v, q.g * v, q.b * v); } id.push(o, o + 1, o + 2, o, o + 2, o + 3, o + 2, o + 1, o, o + 3, o + 2, o); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(c, 3)); g.setIndex(id); return g; })();
-  const tl = []; for (let k = 0; k < 12000 && tl.length < 7000; k++) { let x, z; if (R() < .55) { x = -190 + R() * 380; z = -48 + R() * 96; } else { const Q = R() < .5 ? line : ROADS[1 + R() * (ROADS.length - 1) | 0].line, p = Q[R() * Q.length | 0]; x = p.x + (R() - .5) * 34; z = p.z + (R() - .5) * 34; } if (roadAt(x, z).edge > .5 && free(x, z, .4) && !(Math.abs(x - W.home[0]) < 5.5 && Math.abs(z - W.home[1]) < 4.8) && fieldAt(x, z) !== 'plow') tl.push([x, z, .55 + R() * .6, R() * 6, .7 + R() * .6]); }
-  { const rl = []; for (const L of VIL.smoothRivers) for (let k = 0; k < L.length - 1; k++) for (const s of [-1, 1]) for (let e = 0; e < 2; e++) { const a = L[k], b = L[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = s * (a[2] * .8 + 2.2 + R() * 3.4), t = R() * 4, x = a[0] + (b[0] - a[0]) / l * t - (b[1] - a[1]) / l * o, z = a[1] + (b[1] - a[1]) / l * t + (b[0] - a[0]) / l * o; if (roadAt(x, z).edge > 1.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 3 && VIL.sample(VIL.deep, x, z) > .25) rl.push([x, z, 1.7 + R() * 1.1, R() * 6, 1.6 + R() * .9]); } const rg = tuft.clone(), rc = rg.attributes.color; for (let k = 0; k < rc.count; k++) rc.setXYZ(k, rc.getX(k) * .5, rc.getY(k) * .62, rc.getZ(k) * .5); W.reeds = scatter(rg, tm, rl, false); } // камыш вдоль ручья
+  const tl = []; for (let k = 0; k < 12000 && tl.length < 7000; k++) { let x, z; if (R() < .55) { x = -190 + R() * 380; z = -48 + R() * 96; } else { const Q = R() < .5 ? line : ROADS[1 + R() * (ROADS.length - 1) | 0].line, p = Q[R() * Q.length | 0]; x = p.x + (R() - .5) * 34; z = p.z + (R() - .5) * 34; } if (roadAt(x, z).edge > .5 && free(x, z, .4) && !(Math.abs(x - W.home[0]) < 5.5 && Math.abs(z - W.home[1]) < 4.8) && fieldAt(x, z) !== 'plow' && fieldAt(x, z) !== 'stub') tl.push([x, z, .55 + R() * .6, R() * 6, .7 + R() * .6]); }
+  { const rl = []; for (const L of VIL.smoothRivers) for (let k = 0; k < L.length - 1; k++) for (const s of [-1, 1]) for (let e = 0; e < 2; e++) { const a = L[k], b = L[k + 1], l = Math.hypot(b[0] - a[0], b[1] - a[1]) || 1, o = s * (a[2] * .8 + 2.2 + R() * 3.4), t = R() * 4, x = a[0] + (b[0] - a[0]) / l * t - (b[1] - a[1]) / l * o, z = a[1] + (b[1] - a[1]) / l * t + (b[0] - a[0]) / l * o; if (roadAt(x, z).edge > 1.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 3 && VIL.sample(VIL.deep, x, z) > .25) rl.push([x, z, 1.7 + R() * 1.1, R() * 6, 1.6 + R() * .9]); } { const RP = PLAN.reeds.map(p => { let a = 0; for (let i = p.length - 2, j = 0; j < p.length; i = j, j += 2) a += (p[i] * p[j + 1] - p[j] * p[i + 1]) / 8; return [p.map(v => v / 2), Math.abs(a)]; }), A = RP.reduce((s, q) => s + q[1], 0); rl.length = Math.min(rl.length, 5200); for (const [p, a] of RP) { const X = p.filter((_, i) => !(i & 1)), Z = p.filter((_, i) => i & 1), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), pts = X.map((x, i) => [x, Z[i]]); let n = a / A * 7000 | 0; for (let k = 0; k < n * 12 && n > 0; k++) { const x = lerp(x0, x1, R()), z = lerp(z0, z1, R()); if (!VIL.inside(pts, x, z)) continue; n--; if (roadAt(x, z).edge > 2.5 && Math.hypot(x - POND.x, z - POND.z) > POND.r + 3 && !(VIL.sample(VIL.deep, x, z) > 1.4)) rl.push([x, z, 1.5 + R() * 1.1, R() * 6, 2 + R() * 1.2]); } } } const rg = tuft.clone(), rc = rg.attributes.color; for (let k = 0; k < rc.count; k++) rc.setXYZ(k, rc.getX(k) * .5, rc.getY(k) * .62, rc.getZ(k) * .5); W.reeds = scatter(rg, tm, rl, false); } // камыш вдоль ручья
   W.tufts = scatter(tuft, tm, tl, false); W.lots = lots;
   return W;
 }
-function fieldAt(x, z) { const k = VIL.cell(x, z); return k < 0 ? null : [null, 'wheat', 'plow', 'sun'][VIL.kind[k]]; }
+function fieldAt(x, z) { const k = VIL.cell(x, z); return k < 0 ? null : [null, 'wheat', 'plow', 'sun', null, 'stub'][VIL.kind[k]]; }
 
 /* ---------- небо, солнце, погода ---------- */
 const SKY = [ // час, зенит, горизонт, цвет солнца, сила солнца, сила неба

@@ -131,4 +131,4 @@ const Life = {
   jobText() { const j = this.job; if (j.k === 'ride') return j.go ? [`Подвези: ${this.man(j.who).o.name}`, `Едем ${j.name}. Не быстрее ${DATA.jobs.ride.fast} км/ч`] : [`Подвези: ${this.man(j.who).o.name}`, 'Подгони мотоцикл с коляской и посади']; if (j.k === 'hay') return j.go ? ['Отвези сено', 'Деду Панасу, во двор к колоде'] : ['Погрузи сено', `Тюков в коляске: ${j.n} из ${DATA.jobs.hay.bales}`]; return ['Письмо на почту', this.late() ? 'Опоздал, но за письмо немного заплатят' : `Успей до ${UI.hhmm(j.until)}, сейчас ${UI.hhmm(this.hour)}`]; },
   jobTarget() { const j = this.job; if (j.k === 'ride') { if (!j.go) { const f = this.man(j.who); return [f.x, f.z]; } const t = DATA.post.targets.find(q => q.id === j.id); return [t.x, t.z]; } if (j.k === 'hay') { if (j.go) return HAYTO; const f = this.man('farm'); return [f.x, f.z]; } return this.w.post; }
 };
-const HAYTO = [15, -10.8];
+const HAYTO = HOME.p(-4, -10.8);

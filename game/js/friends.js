@@ -2,7 +2,7 @@
 DATA.friends = [
   { id: 'sanya', name: 'Саня', ride: 'vaz', rideName: 'ВАЗ', paint: '#8c1d22', lot: 100, coat: '#2c3f63', pants: '#2b2f38', hair: '#4a3524', lines: ['Здорово! Батя «Жигули» отдал, теперь я при колёсах.', 'После школы заедем в магазин, потом круг по трассе. Ты с нами?', 'Опять контрольная. Дашь списать?'] },
   { id: 'vitya', name: 'Витя', ride: 'java', rideName: 'Ява', paint: '#a3161c', lot: 62, coat: '#23252a', pants: '#35506f', hair: '#2a1d15', lines: ['Слышишь, как «Ява» шепчет? Не то что твой трактор!', 'Давай наперегонки до заправки. Я без коляски, так что не обижайся.', 'Бензин кончается, а до получки у бати неделя.'] },
-  { id: 'dima', name: 'Дима', ride: 'java', rideName: 'Ява', paint: '#1c1e22', lot: -114, coat: '#7a2f2a', pants: '#2e3036', hair: '#9b7443', lines: ['Свою «Яву» я сам из двух собрал. Едет же!', 'Вечером будем у твоего двора, выходи.', 'Физрук опять кросс даёт. Лучше бы на мотоцикле.'] }
+  { id: 'dima', name: 'Дима', ride: 'java', full: true, rideName: 'Ява 350', paint: '#a90d14', lot: -114, coat: '#7a2f2a', pants: '#2e3036', hair: '#9b7443', lines: ['Свою «Яву» я сам из двух собрал. Едет же!', 'Вечером будем у твоего двора, выходи.', 'Физрук опять кросс даёт. Лучше бы на мотоцикле.'] }
 ];
 DATA.school = { open: 9, close: 14 };
 Object.assign(Traffic.prototype, {
@@ -23,10 +23,10 @@ Object.assign(Traffic.prototype, {
 });
 class Friends {
   constructor(G) {
-    this.G = G; const T = this.T = G.traffic; this.list = DATA.friends.map((o, n) => {
+    this.G = G; this.mats = []; const T = this.T = G.traffic; this.list = DATA.friends.map((o, n) => {
       const v = o.ride === 'vaz' ? T.car(o.paint, true) : T.java(o.paint), p = new Villager(Object.assign({ home: [0, 0] }, o), G.scene, []), F = { n, o, v, p, st: 'spot', t: 0 }; Object.assign(v, { k: o.ride === 'vaz' ? 'car' : 'moto', i: 20 + n, u: 0, dir: 1, v: 0, lat: v.lane, wait: 0, spin: 0, live: true, ph: n, fr: F }); if (o.ride === 'vaz') v.base = 18;
       if (o.ride === 'java') { const P = F.rider = makePerson(o); P.g.position.set(0, -.07, .3); v.parts[0].g.add(P.g); const J = P.J; J.torso.rotation.x = -.2; J.head.rotation.x = .16; for (const [l, k, s] of [[J.legL, J.kneeL, -1], [J.legR, J.kneeR, 1]]) { l.rotation.set(1.12, 0, s * .17); k.rotation.x = -1.42; } J.armL.rotation.set(.98, 0, -.16); J.armR.rotation.set(.98, 0, .16); J.elbL.rotation.x = J.elbR.rotation.x = .3; }
-      v.parts[0].g.rotation.order = 'YXZ'; G.scene.add(v.parts[0].g); T.list.push(v); p.friend = F; p.place = () => {}; p.update = (dt, t, h, me) => this.walk(F, dt, t, me); G.all.push(p); return F; });
+      if (o.full) this.jawaUp(F); v.parts[0].g.rotation.order = 'YXZ'; G.scene.add(v.parts[0].g); T.list.push(v); p.friend = F; p.place = () => {}; p.update = (dt, t, h, me) => this.walk(F, dt, t, me); G.all.push(p); return F; });
   }
   key(h, n) { const q = h - n * .06; return q < 7.65 ? 'home' : q < 8.45 ? 'shop' : q < 14 ? 'school' : q < 14.9 ? 'shop2' : q < 19 ? 'yard' : 'home2'; }
   spot(key, F) { // место стоянки (носом по ходу) и куда идти пешком

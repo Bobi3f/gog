@@ -206,7 +206,7 @@ class MotoSim {
   constructor(D) { this.D = D; Object.assign(this, { x: 0, z: 0, yaw: 0, v: 0, lean: 0, steer: 0, gear: 0, rpm: 0, on: false, temp: 0, fuel: 2.5, odo: 0, plugs: 1, chain: 1, tyres: 1, carb: 1, piston: 1, need: 0, oil: .1, spin: 0, dryT: 0, lock: 0, throttle: 0, acc: 0, sidecar: true, kicks: 0, slip: 0, clutch: 1 }); }
   get ratio() { return this.fuel > .02 ? this.oil / this.fuel : this.D.oil.norm; }
   get rich() { const o = this.D.oil; return clamp((this.ratio - o.rich) / (o.black - o.rich)); } // 0 норма, 1 дымит чёрным
-  torque(r) { const D = this.D, T = D.peakTorque; if (r < 900) return T * .3; if (r < 4800) return T * (.42 + .58 * smooth(1000, 4800, r)); return T * (1 - .11 * clamp((r - 4800) / 1200)) * (1 - smooth(D.redline, D.redline + 420, r)); }
+  torque(r) { const D = this.D, T = D.peakTorque * (this.kP || 1); if (r < 900) return T * .3; if (r < 4800) return T * (.42 + .58 * smooth(1000, 4800, r)); return T * (1 - .11 * clamp((r - 4800) / 1200)) * (1 - smooth(D.redline, D.redline + 420, r)); }
   get broken() { for (const k in this.D.dead) if (this[k] <= .03) return k; return null; }
   kick(rnd = Math.random) { // число попыток каждый раз случайное: зависит от тепла, износа и масла
     if (this.on) return 'on'; if (this.gear) return 'gear'; if (this.fuel <= 0) return 'fuel'; if (this.broken) { this.rpm = 550; return 'broken'; }
@@ -231,7 +231,7 @@ class MotoSim {
     const grip = surf.grip, maxF = S.mass * G * grip * S.drive * (this.spin > .5 ? .86 : 1); this.slip = Math.max(0, F / maxF - 1); // ведёт только заднее колесо: лишняя тяга уходит в пробуксовку
     if (F > maxF) { this.spin = Math.min(16, this.spin + Math.min(34, (F - maxF) / 26) * dt); F = maxF; } else this.spin = Math.max(0, this.spin - (this.gear && th > .1 ? 9 : 22) * dt); F = Math.max(F, -maxF); this.lock = i.hand && Math.abs(this.v) > 1.5 ? 1 : (i.brake || 0) > .85 && this.v > 4 && (grip < .8 || this.acc < -7.4 * grip) ? .7 : 0;
     const sg = Math.sign(this.v), res = (.5 * 1.2 * S.cda * this.v * this.v + S.mass * G * (.014 + surf.drag)) * sg + S.mass * G * (surf.slope || 0);
-    let a = (F - res) / S.mass; const br = Math.min(8.2 * grip, (i.brake || 0) * 7.6 + (i.hand ? 3.5 : 0)); const v0 = this.v;
+    let a = (F - res) / S.mass; const br = Math.min(8.2 * grip, (i.brake || 0) * 7.6 + (i.hand ? 3.5 : 0)) * (this.kB || 1); const v0 = this.v;
     if (Math.abs(this.v) < .25 && Math.abs(F) < S.mass * G * .02 && Math.abs(surf.slope || 0) < .09) this.v = 0; else { this.v += a * dt; this.v -= Math.sign(this.v) * Math.min(Math.abs(this.v), br * dt); }
     if (i.back && v0 < .5) this.v = Math.max(-1.25, v0 - 2.2 * dt); else if (this.v < 0) this.v = Math.min(0, this.v + 3 * dt); // откат ногами
     this.v = Math.max(this.v, -1.5); this.acc += ((this.v - v0) / Math.max(dt, 1e-4) - this.acc) * Math.min(1, dt * 8);

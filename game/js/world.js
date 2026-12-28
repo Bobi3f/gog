@@ -90,7 +90,7 @@ const ROADS = [
   { type: 'dirt', w: 1.8, pts: [[-372, -262], [-360, -262], [-346, -254]] }
 ];
 const POND = { x: -122, z: 134, r: 34 };
-const PADS = [[300, 14, 22], [288, 196, 34], [176, -372, 16], [-346, -252, 16], [-27.8, -15.5, 5.6]];
+const PADS = [[300, 14, 22], [288, 196, 34], [176, -372, 16], [-346, -252, 16], [-27.8, -15.5, 5.6], [214, 20, 12], [246, 20, 13]];
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');
@@ -240,11 +240,6 @@ function buildWorld(scene) {
   at(14, -13.5); B.cyl('plain', 0, .28, 0, .36, .33, .56, '#8d6a44', 14); B.cyl('plain', 0, .565, 0, .32, .32, .02, '#d9b57c', 14); colliders.push({ x: 14, z: -13.5, r: .4 });
   for (let k = 0; k < 42; k++) { const row = k / 11 | 0; B.cyl('plain', 10.6 - 14 + (k % 11) * .27 - .6 + row * .1, .13 + row * .23, -4.4, .12, .12, .7, k % 3 ? '#9a7248' : '#b88a58', 7, Math.PI / 2); } addBoxCol(9.7, 13.1, -18.4, -17.4); W.stump = [14, -13.5];
 
-  // магазин
-  { const x = 55, z = 23; at(x, z, Math.PI); B.box('plaster', 0, 1.8, 0, 13, 3.6, 7, '#f3dfae', 0, .3); B.box('plain', 0, 3.75, 0, 13.6, .3, 7.8, '#8f8c86'); B.box('plain', 0, .15, 4.3, 13, .3, 1.7, '#9b958c');
-    B.box('plain', 0, 1.75, 3.53, 2.6, 1.5, .1, '#3b2f2a'); B.box('plain', 0, 1, 3.75, 2.8, .1, .6, '#d9d3c4'); B.box('wood', 0, .55, 3.78, 2.7, .82, .5, '#a77b4e', 0, .6); B.box('plain', 0, 2.75, 4, 3.4, .08, 1.3, '#c23b30', 0, 0, .25); for (const q of [-4.4, 4.4]) B.box('glow', q, 1.85, 3.53, 2.6, 1.7, .08, '#5d7f8d'); 
-    for (let q = 0; q < 6; q++) B.box('plain', -1 + q * .4, 1.18, 3.72, .24, .26, .2, ['#c98d4a', '#4b86b8', '#7b4a24', '#c9606a', '#e2d9c0', '#d8b52c'][q]);
-    sign('ПРОДУКТИ', '#a5281f', '#fff6df', 0, 3.2, 3.56, 6, .62, x, z, Math.PI); addBoxCol(x - 6.6, x + 6.6, z - 3.6, z + 3.6); W.shop = [55, 17.4]; }
   // почта
   { const x = 95, z = 22; at(x, z, Math.PI); B.box('plaster', 0, 1.6, 0, 9, 3.2, 6.4, '#cfe0ea', 0, .3); B.add('slate', gable(10, 2, 7.6), mat4(0, 3.2, 0), '#b86a4c'); B.box('wood', 0, 1.2, 3.24, 1.2, 2.2, .08, '#264d7d', 0, .8); win(-2.8, 1.7, 3.2, 'z', '#264d7d'); win(2.8, 1.7, 3.2, 'z', '#264d7d'); B.box('plain', 1.35, 1.25, 3.4, .5, .65, .3, '#1f5fae'); B.box('plain', 0, .1, 4, 3, .2, 1.6, '#9b958c');
     sign('ПОШТА', '#164a86', '#ffffff', 0, 2.75, 3.3, 3, .52, x, z, Math.PI); addBoxCol(x - 4.6, x + 4.6, z - 3.3, z + 3.3); W.post = [93, 15]; }
@@ -256,6 +251,7 @@ function buildWorld(scene) {
     B.box('wood', 0, .05, 0, 11, .12, 8, '#b5814f', 0, .4); B.box('plain', 0, 3.35, 0, 11.8, .22, 8.8, '#8f8c86'); B.box('plain', 0, 3.23, 0, 10.8, .04, 7.8, '#f3f0e6'); B.box('plain', 0, .06, 4.7, 3.4, .12, 1.2, '#9b958c'); B.box('plain', 0, 2.95, 4.24, 11.2, .74, .2, T);
     for (let k = 0; k < 14; k++) B.box('plain', -4.55 + k * .7, 2.5, 4.62, .7, .04, .95, k % 2 ? '#f6f2e6' : T, 0, 0, .3); sign('ОДЯГ', T, '#ffffff', 0, 2.95, 4.36, 4, .62, x, z, Math.PI);
     for (const q of [-2.7, 2.7]) B.box('glow', q, 3.18, 0, 1.6, .06, .22, '#fbf6e2'); B.box('plain', 0, .118, 1.4, 1.8, .015, 3.4, '#8c2f39'); B.box('plain', 0, .12, 1.4, 1.5, .015, 3.1, '#a8444d');
+    const inn = Shops.room(B, x, z); { const B = inn;
     const lf = (S, ry, px, py, pz, c, n = 2.5) => B.add('plain', loft(S, 18, n).rotateX(-Math.PI / 2), mat4(px, py, pz, 0, ry, 0), c), dk = c => '#' + lin(c).multiplyScalar(.45).convertLinearToSRGB().getHexString();
     const coat = (px, py, pz, ry, c, full) => { const d = full ? 1 : .42; lf([[-.34, 0, .2, .13 * d], [-.33, 0, .215, .14 * d], [-.1, 0, .2, .135 * d], [.08, 0, .215, .14 * d], [.16, 0, .19, .11 * d], [.2, 0, .1, .07 * d], [.23, 0, .085, .065 * d]], ry, px, py, pz, c); const cs = Math.cos(ry), sn = Math.sin(ry), P = (a, y, b) => [px + a * cs + b * sn, py + y, pz - a * sn + b * cs]; for (const s of [-1, 1]) { B.tube('plain', P(s * .2, .13, 0), P(s * .27, -.12, 0), full ? .066 : .05, c, 10, full ? .058 : .046); B.tube('plain', P(s * .27, -.12, 0), P(s * .275, -.33, full ? .05 : 0), full ? .058 : .046, c, 10, .04); B.ball('plain', ...P(s * .19, .125, 0), full ? .072 : .055, .07, full ? .07 : .05, c, 10); } B.tube('plain', P(0, -.33, .142 * d), P(0, .15, .142 * d), .006, '#c9cdce', 5); B.tube('plain', P(-.2, -.32, .02), P(.2, -.32, .02), .012, dk(c), 6); };
     const helm = (px, py, pz, ry, c) => { const cs = Math.cos(ry), sn = Math.sin(ry); B.add('plain', new THREE.SphereGeometry(.15, 22, 12, 0, 6.2832, 0, 1.75), mat4(px, py, pz, 0, ry, 0), c); B.add('plain', new THREE.TorusGeometry(.149, .008, 6, 26), mat4(px, py - .025, pz, Math.PI / 2), '#1a1a1b'); B.box('plain', px + sn * .165, py + .03, pz + cs * .165, .2, .014, .1, '#1d1e20', ry, 0, .2); };
@@ -273,6 +269,7 @@ function buildWorld(scene) {
     cl('helmet').forEach((c, k) => { helm(-3.9 + k * .6, 2.02, -3.62, .15, c); helm(-3.9 + k * .6, 1.47, -3.62, -.2, cl('helmet')[(k + 2) % 4]); }); for (let k = 0; k < 5; k++) for (let j = 0; j < 4; j++) B.box('plain', -4 + k * .5, .8 + j * .05, -3.62, .36, .045, .3, cl('shirt')[(k + j) % cl('shirt').length]);
     for (let k = 0; k < 9; k++) { const c = cl('shoes')[k % cl('shoes').length], y = .775 + (k / 3 | 0) * .55, q = 2.15 + k % 3 * .8; for (const s of [0, .15]) { B.box('plain', q + s, y + .015, -3.6, .1, .03, .29, '#f1eee8'); lf([[0, 0, .044, .13], [.04, -.02, .042, .11], [.09, -.05, .038, .06], [.12, -.055, .036, .055]], 0, q + s, y + .03, -3.6, c, 2.6); } }
     B.box('plain', 5.36, 1.25, 2.55, .05, 2, .9, '#8a5d38'); B.box('plain', 5.33, 1.25, 2.55, .03, 1.86, .76, '#c3d6de');
+    }
     W.wear = [76, 24.3]; W.racks = [[79.2, 23.3], [72.8, 23.3]]; W.wearBox = [76, 23, 5.4, 3.95]; }
   // школа: два этажа, крыльцо, флаг, турники
   { const x = -85, z = -28, T = '#2f6fae'; at(x, z); B.box('plain', 0, .25, 0, 26.4, .6, 11.4, '#8a8580'); B.box('plaster', 0, 3.6, 0, 26, 6.6, 11, '#f3e3b8', 0, .3); for (const y of [3.7, 6.75]) B.box('plain', 0, y, 0, 26.2, .18, 11.2, '#ffffff'); B.add('slate', gable(27.4, 2.6, 12.6), mat4(0, 6.85, 0), '#b86a4c');
@@ -308,18 +305,19 @@ function buildWorld(scene) {
     for (let k = 0; k < line.length; k += 14) { const a = line[k], b = line[(k + 1) % line.length], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, x = a.x - dz / l * 6.6, z = a.z + dx / l * 6.6; if (Math.abs(x - 300) < 16 && z > 0 || Math.abs(x - 22) < 5 && z > 0 || Math.abs(x - 112) < 3 || roadAt(x, z).edge < 1) { continue; } at(x, z, Math.atan2(dx, dz)); B.cyl('plain', 0, 3.6, 0, .14, .1, 7.4, '#8a7a66', 7); B.box('plain', 0, 6.8, 0, 1.7, .1, .1, '#8a7a66'); colliders.push({ x, z, r: .16 }); const y = H(x, z) + 6.9, p = [[x - dz / l * .75, y, z + dx / l * .75], [x + dz / l * .75, y, z - dx / l * .75]]; if (last && Math.hypot(last[0][0] - x, last[0][2] - z) < 60) tops.push([last, p]); last = p; }
     const pos = []; for (const [p, q] of tops) for (const w of [0, 1]) for (let s = 0; s < 6; s++) for (const e of [s, s + 1]) { const t = e / 6; pos.push(lerp(p[w][0], q[w][0], t), lerp(p[w][1], q[w][1], t) - Math.sin(t * Math.PI) * .7, lerp(p[w][2], q[w][2], t)); }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); scene.add(new THREE.LineSegments(g, new THREE.LineBasicMaterial({ color: 0x2a2a2e }))); }
+  Shops.build({ B, M, at, sign, signs, addBoxCol, colliders, scene, W });
   // указатели на въездах
   for (const [x, z, ry, s] of [[-196, 6.6, -Math.PI / 2, 'Вербівка'], [208, -8.5, Math.PI / 2, 'Вербівка']]) { at(x, z, ry); for (const q of [-.9, .9]) B.cyl('plain', q, 1, 0, .04, .04, 2, '#8d8f90', 6); sign(s, '#ffffff', '#16181b', 0, 2, .05, 2.4, .7, x, z, ry); sign(s, '#ffffff', '#16181b', 0, 2, -.05, 2.4, .7, x, z, ry); signs[signs.length - 1][0].geometry.rotateY(0); signs[signs.length - 1][0].material.side = THREE.BackSide; }
 
   M.shine = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: lin('#ffe9a8') });
-  Object.assign(W, { built: B.build(M, scene) }); for (const s of signs) s[0].receiveShadow = true;
+  Object.assign(W, { built: B.build(M, scene) }); Shops.finish(M, scene); for (const s of signs) s[0].receiveShadow = true;
   W.redrawSigns = () => { for (const [m, s, bg, fg, w, h] of signs) { m.material.map = TEX.sign(s, bg, fg, 512, Math.round(512 * h / w)); m.material.needsUpdate = true; } };
 
   // вода
   const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
-  const free = (x, z, r) => { if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x + 85) < 14 + r && z > -36 && z < -16 + r) return false; if (roadAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of colliders) if (c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
+  const free = (x, z, r) => { if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x - 55) < 7 + r && z > 17 && z < 27 + r || Math.abs(x - 214) < 8.4 + r && z > 3 && z < 27 + r || Math.abs(x - 246) < 9.6 + r && z > 3 && z < 27.5 + r || Math.abs(x + 85) < 14 + r && z > -36 && z < -16 + r) return false; if (roadAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of colliders) if (c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
   W.free = free; function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 60 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();
@@ -348,7 +346,7 @@ function buildWorld(scene) {
   for (const [x, s] of [...lots, [-20, -1]]) for (let k = 0; k < 4; k++) { const a = x - 8 + R() * 16, b = s * (29 + R() * 12); if (free(a, b, 1.6)) lists.apple.push([a, b, .8 + R() * .4, R() * 6, 1]); }
   for (let k = 0; k < 500 && lists.bush.length < 170; k++) { const x = -400 + R() * 800, z = -420 + R() * 640; if (free(x, z, 3) && !fieldAt(x, z)) lists.bush.push([x, z, .7 + R() * .9, R() * 6, 1]); }
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28, x = POND.x + Math.cos(a) * (POND.r + 7 + R() * 5), z = POND.z + Math.sin(a) * (POND.r + 7 + R() * 5); if (free(x, z, 3)) lists.birch.push([x, z, .7 + R() * .4, R() * 6, 1]); }
-  for (let a = 188; a < 262; a += 1.55) for (let b = 26; b < 96; b += 1.9) { const x = a + R() * .5, z = b + R() * .5; if (fieldAt(x, z) === 'sun') lists.sun.push([x, z, .95 + R() * .3, .4 + R() * .5 - 1, 1]); }
+  for (let a = 188; a < 262; a += 1.55) for (let b = 26; b < 96; b += 1.9) { const x = a + R() * .5, z = b + R() * .5; if (fieldAt(x, z) === 'sun' && !(z < 30.5 && (Math.abs(x - 214) < 10 || Math.abs(x - 246) < 11))) lists.sun.push([x, z, .95 + R() * .3, .4 + R() * .5 - 1, 1]); }
   for (const k of ['poplar', 'birch', 'apple', 'pine']) for (const t of lists[k]) colliders.push({ x: t[0], z: t[1], r: .25 * t[2] });
   for (const [g, l, m] of [[poplar, lists.poplar], [birch, lists.birch], [apple, lists.apple], [pine, lists.pine, M.needle], [bush, lists.bush]]) { scatter(g[0], M.plain, l, true); scatter(g[1], m || M.leaf, l, true); } W.sunflowers = scatter(sunflower, M.plain, lists.sun, false);
   // трава

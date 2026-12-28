@@ -80,7 +80,7 @@ const DATA = {
     targets: [
       { id: 'azs',    name: 'Степану на АЗС',        x: 288, z: 9 },
       { id: 'farm',   name: 'на ферму',              x: 276, z: 186 },
-      { id: 'church', name: 'в церковь',             x: -124, z: 34 },
+      { id: 'fap', name: 'в ФАП, фельдшеру',      x: -93, z: 783 },
       { id: 'forest', name: 'леснику у опушки',      x: -368, z: -262 },
       { id: 'bees',   name: 'на пасеку',             x: 168, z: -384 }
     ]

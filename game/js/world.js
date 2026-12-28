@@ -77,13 +77,16 @@ const TEX = {
   plaster: () => canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#efece4'; g.fillRect(0, 0, w, h); speckle(g, w, h, 260, ['rgba(255,255,255,.25)', 'rgba(150,135,110,.05)', 'rgba(120,110,95,.04)'], 4, 20, 5); }),
   slate: () => canvasTex(256, 256, (g, w, h) => { for (let x = 0; x < w; x += 16) { const q = g.createLinearGradient(x, 0, x + 16, 0); q.addColorStop(0, '#9b9d9c'); q.addColorStop(.5, '#d6d7d3'); q.addColorStop(1, '#8d8f8f'); g.fillStyle = q; g.fillRect(x, 0, 16, h); } g.fillStyle = 'rgba(50,50,50,.45)'; g.fillRect(0, 124, w, 4); g.fillRect(0, 252, w, 4); speckle(g, w, h, 90, ['rgba(90,100,60,.22)', 'rgba(60,60,60,.18)'], 3, 15, 7); }),
   wood: () => canvasTex(256, 256, (g, w, h) => { const R = rng(2); for (let y = 0; y < h; y += 32) { const v = 185 + R() * 45 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 14})`; g.fillRect(0, y, w, 32); g.fillStyle = 'rgba(40,25,10,.55)'; g.fillRect(0, y, w, 2); for (let k = 0; k < 9; k++) { g.fillStyle = `rgba(70,45,20,${.08 + R() * .12})`; g.fillRect(0, y + 3 + R() * 28, w, 1 + R() * 2); } } }),
+  brick: () => canvasTex(256, 256, (g, w, h) => { const R = rng(12); g.fillStyle = '#cfc8bb'; g.fillRect(0, 0, w, h); for (let r = 0; r < 16; r++) for (let k = -1; k < 5; k++) { const v = 205 + R() * 50 | 0; g.fillStyle = `rgb(${v},${v - 6},${v - 12})`; g.fillRect(k * 64 + (r % 2 ? 32 : 0) + 2, r * 16 + 2, 60, 12); } speckle(g, w, h, 500, ['rgba(60,40,30,.16)', 'rgba(255,255,255,.14)'], .6, 2.4, 6); }),
+  tile: () => canvasTex(256, 256, (g, w, h) => { const R = rng(21); for (let r = 0; r < 8; r++) for (let k = -1; k < 9; k++) { const v = 190 + R() * 60 | 0, x = k * 32 + (r % 2 ? 16 : 0), y = r * 32, q = g.createLinearGradient(x, 0, x + 32, 0); q.addColorStop(0, `rgb(${v - 70},${v - 70},${v - 70})`); q.addColorStop(.45, `rgb(${v},${v},${v})`); q.addColorStop(1, `rgb(${v - 60},${v - 60},${v - 60})`); g.fillStyle = q; g.fillRect(x, y, 32, 32); g.fillStyle = 'rgba(0,0,0,.35)'; g.fillRect(x, y + 28, 32, 4); } }),
+  ribs: () => canvasTex(128, 128, (g, w, h) => { for (let x = 0; x < w; x += 32) { const q = g.createLinearGradient(x, 0, x + 32, 0); q.addColorStop(0, '#8f8f8f'); q.addColorStop(.2, '#ffffff'); q.addColorStop(.55, '#e8e8e8'); q.addColorStop(.75, '#a5a5a5'); q.addColorStop(1, '#c9c9c9'); g.fillStyle = q; g.fillRect(x, 0, 32, h); } }),
   carpet: () => canvasTex(256, 160, (g, w, h) => { g.fillStyle = '#7d1420'; g.fillRect(0, 0, w, h); const c = ['#e9c46a', '#1d3557', '#e8dcc0', '#c0392b']; for (let k = 0; k < 5; k++) { g.strokeStyle = c[k % 4]; g.lineWidth = 4; g.strokeRect(6 + k * 8, 6 + k * 8, w - 12 - k * 16, h - 12 - k * 16); } for (let k = 0; k < 4; k++) { g.fillStyle = c[k]; g.beginPath(); const a = 58 - k * 14, b = 40 - k * 10; g.moveTo(w / 2 - a, h / 2); g.lineTo(w / 2, h / 2 - b); g.lineTo(w / 2 + a, h / 2); g.lineTo(w / 2, h / 2 + b); g.fill(); } }, false),
   sign: (s, bg, fg, w = 512, h = 96, sub) => canvasTex(w, h, g => { g.fillStyle = bg; g.fillRect(0, 0, w, h); g.strokeStyle = fg; g.lineWidth = 4; g.strokeRect(7, 7, w - 14, h - 14); g.fillStyle = fg; g.textAlign = 'center'; g.textBaseline = 'middle'; let z = h * .62; do { g.font = `600 ${z}px Oswald, "Arial Narrow", sans-serif`; z -= 2; } while (g.measureText(s).width > w - 44); g.fillText(s, w / 2, h * .54); }, false),
   tuft: () => canvasTex(128, 64, (g, w, h) => { const R = rng(3); for (let k = 0; k < 46; k++) { const x = 8 + R() * 112, l = 24 + R() * 38; g.strokeStyle = ['#e9efb0', '#cbd98a', '#f6f0bd'][k % 3]; g.lineWidth = 1.6 + R() * 1.6; g.beginPath(); g.moveTo(x, h); g.quadraticCurveTo(x + R() * 8 - 4, h - l * .6, x + R() * 24 - 12, h - l); g.stroke(); } }, false)
 };
 
 /* ---------- дороги и рельеф ---------- */
-const ROADS = [{ type: 'asphalt', w: 3.7, closed: true, pts: VIL.ring }, ...VIL.roads, { type: 'dirt', w: 1.7, pts: [[-124, 3], [-124, 32]] }]; // план села в village.js
+const ROADS = [{ type: 'asphalt', w: 3.7, closed: true, pts: VIL.ring }, ...VIL.roads]; // план села в village.js
 const POND = { x: -122, z: 216, r: 34 };
 const HOME = (() => { // двор игрока: дом со снимка на нижней улице. Внутри двор размечен как раньше: улица вдоль z = 0, дом в точке (-20, -24)
   const [hx, hz, a, d] = PLAN.houses[458], nx = Math.sin(a), nz = Math.cos(a), ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s = Math.sin(ry), ox = hx - nx * d, oz = hz - nz * d;
@@ -102,11 +105,14 @@ function roadAt(x, z, rad = 2) { // ближайшая дорога: расст�
   if (rb < -.2 && road !== ROADS[0]) return { edge: rb, road: ROADS[0], idx: ri }; // на перекрёстке главная - кольцо
   return { edge: best, road, idx };
 }
+const UP = (() => { const L = ROADS[2].line, X = []; let k = 0; for (let z = 385; z <= 1444; z += 4) { while (k < L.length - 2 && L[k + 1].z < z) k++; X.push(L[k].x); } return { X, at: z => X[clamp(Math.round((z - 385) / 4), 0, X.length - 1)] }; })(); // улица от перекрёстка на юг: ровный подъём
 function H(x, z) {
   let m = smooth(10, 170, Math.max(Math.abs(x) - 190, Math.abs(z) - 60)) * VIL.sample(VIL.hill, x, z);
   if (m) for (const p of PADS) m *= smooth(p[2], p[2] + 60, Math.hypot(x - p[0], z - p[1]));
   const dp = Math.hypot(x - POND.x, z - POND.z); m *= smooth(POND.r, POND.r + 60, dp);
-  return (m ? m * (8 * Math.sin(x * .0085 + 1) * Math.cos(z * .0092) + 3 * Math.sin(x * .017 + z * .012)) : 0) - Math.max(2.4 * (1 - smooth(POND.r * .5, POND.r + 5, dp)), VIL.sample(VIL.deep, x, z));
+  let h = m ? m * (8 * Math.sin(x * .0085 + 1) * Math.cos(z * .0092) + 3 * Math.sin(x * .017 + z * .012)) : 0;
+  if (z > 385 && x < 700) { const dx = x - UP.at(z), s = z - 385, n = smooth(20, 310, VIL.sample(VIL.near, x, z)); h = lerp(h, 3.9, smooth(0, 90, s) * (1 - smooth(130, 340, Math.abs(dx))) * n) + (s < 90 ? s * s / 180 : s - 45) * .03 * n * (1 - smooth(110, 640, dx)); }
+  return h - Math.max(2.4 * (1 - smooth(POND.r * .5, POND.r + 5, dp)), VIL.sample(VIL.deep, x, z));
 }
 const BOUNDS = VIL.bounds;
 const TSTEP = 10; // сетка земли крупная, поэтому полотно дороги не ниже её граней: иначе земля вылезает сквозь асфальт
@@ -141,7 +147,7 @@ function pushOut(p, r) { // выталкивает круг из препятс�
 
 /* ---------- заезды: от дороги к домам, магазинам, школе, СТО и заправке ---------- */
 { const P = DATA.people.find(o => o.id === 'panas'); Object.assign(P, { near: true, face: Math.PI + HOME.ry, home: HOME.p(-1.5, -20), plan: [[6.5, ...HOME.p(-3, -12.6)], [20, null]] }); } // дед Панас - сосед игрока
-const LOTS = [[-150, -1], [-114, -1], [-57, -1], [21, -1], [62, -1], [100, -1], [140, -1], [-157, 1], [-95, 1], [-20, 1], [140, 1], [172, 1], [-20, -1]];
+const LOTS = [[-150, -1], [-114, -1], [-57, -1], [21, -1], [62, -1], [100, -1], [140, -1], [-157, 1], [-95, 1], [-20, 1], [140, 1], [172, 1], [-20, -1], [-85, -1], [-124, 1]];
 const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z1]} - площадка
 {
   const mid = x => { let b = 1e9, z = 0; for (const p of ROADS[0].line) if (Math.abs(p.z) < 60 && Math.abs(p.x - x) < b) { b = Math.abs(p.x - x); z = p.z; } return z; };
@@ -149,10 +155,9 @@ const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z
   for (const [x, s] of LOTS) lane('gravel', 1.5, [from(x, s), [x, s * 16.2]], 3);
   lane('gravel', 1.5, [HOME.p(-19.25, -3.3), HOME.p(-19.25, -19.2)], 3); lane('gravel', 1.3, [HOME.p(-19.25, -15.5), HOME.p(-25.2, -15.5)]); // двор игрока и сарай
   for (const x of [55, 76, 95]) lane('paved', 2.6, [from(x, 1), [x, 9.2]], 1); yard(36.8, 52.4, 3.4, 19.3); yard(48.5, 100, 9, 12.6); yard(49, 61, 12.6, 19.2); yard(70.5, 81.5, 12.6, 18.9); yard(90.3, 99.7, 12.6, 18.7); // ряд магазинов и почта
-  lane('paved', 2.6, [from(-85, -1), [-85, -19.4]], 1); yard(-95, -75, -14, -8.4); // школа
   lane('paved', 2.8, [from(214, 1), [214, 9.8]], 1); lane('paved', 4.2, [from(248, 1), [248, 8.4]], 1); lane('paved', 1.8, [[221.8, 12], [237.2, 12]]); // техника и СТО
   lane('paved', 2.4, [[283, -8.6], [288.5, -4.5], [293.5, 1], [296, 5.8]], 1); lane('paved', 2.4, [[322, -18.6], [315, -11.5], [309, -3], [307, 5.8]], 1); // заправка: въезд и выезд
-  lane('gravel', 1.9, [[-124, 31], [-124, 39.4]]); const { F, R, B } = VIL, sh = (S, L) => L.map(p => [p[0] + S.x, p[1] + S.z]); lane('gravel', 2, sh(F, [[292, 191.5], [290.6, 196], [290, 201.3]])); lane('gravel', 1.6, sh(R, [[-346, -255], [-346, -248.8]])); lane('gravel', 1.6, sh(B, [[176, -375], [179, -371], [182, -366.8]])); // церковь, ферма, лесник, пасека
+  const { F, R, B } = VIL, sh = (S, L) => L.map(p => [p[0] + S.x, p[1] + S.z]); lane('gravel', 2, sh(F, [[292, 191.5], [290.6, 196], [290, 201.3]])); lane('gravel', 1.6, sh(R, [[-346, -255], [-346, -248.8]])); lane('gravel', 1.6, sh(B, [[176, -375], [179, -371], [182, -366.8]])); CIVIC.lanes(lane); // ферма, лесник, пасека
   for (const d of DRIVES) { if (d.box) { d.bb = d.box; continue; }
     const c = new THREE.CatmullRomCurve3(d.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); d.len = c.getLength(); d.line = c.getSpacedPoints(Math.ceil(d.len)); const X = d.line.map(p => p.x), Z = d.line.map(p => p.z); d.bb = [Math.min(...X) - d.w, Math.max(...X) + d.w, Math.min(...Z) - d.w, Math.max(...Z) + d.w]; }
 }
@@ -169,7 +174,7 @@ function surfAt(x, z) { const a = roadAt(x, z); if (a.edge < .3) return a.road.t
 function buildWorld(scene) {
   const W = { mats: {} }, M = W.mats, R = rng(77);
   const lam = (map, o = {}) => new THREE.MeshLambertMaterial(Object.assign({ map, vertexColors: true }, o));
-  M.plain = lam(null); M.plaster = lam(TEX.plaster()); M.slate = lam(TEX.slate()); M.wood = lam(TEX.wood());
+  M.plain = lam(null); M.plaster = lam(TEX.plaster()); M.slate = lam(TEX.slate()); M.wood = lam(TEX.wood()); M.brick = lam(TEX.brick()); M.tile = lam(TEX.tile()); M.ribs = lam(TEX.ribs());
   M.glow = new THREE.MeshLambertMaterial({ vertexColors: true, emissive: lin('#ffb347'), emissiveIntensity: 0 });
   M.glass = new THREE.MeshPhongMaterial({ color: lin('#9fc4d6'), transparent: true, opacity: .28, shininess: 90 });
 
@@ -337,23 +342,11 @@ function buildWorld(scene) {
     B.box('plain', 5.36, 1.25, 2.55, .05, 2, .9, '#8a5d38'); B.box('plain', 5.33, 1.25, 2.55, .03, 1.86, .76, '#c3d6de');
     }
     W.wear = [76, 24.3]; W.racks = [[79.2, 23.3], [72.8, 23.3]]; W.wearBox = [76, 23, 5.4, 3.95]; }
-  // школа: два этажа, крыльцо, флаг, турники
-  { const x = -85, z = -28, T = '#2f6fae'; at(x, z); B.box('plain', 0, .25, 0, 26.4, .6, 11.4, '#8a8580'); B.box('plaster', 0, 3.6, 0, 26, 6.6, 11, '#f3e3b8', 0, .3); for (const y of [3.7, 6.75]) B.box('plain', 0, y, 0, 26.2, .18, 11.2, '#ffffff'); B.add('slate', gable(27.4, 2.6, 12.6), mat4(0, 6.85, 0), '#b86a4c');
-    for (let k = 0; k < 9; k++) for (const y of [2.05, 5.2]) { const u = -11.4 + k * 2.85; if (k !== 4 || y > 3) win(u, y, 5.5, 'z', '#ffffff', 1.35, 1.6); win(u, y, -5.5, 'z', '#ffffff', 1.35, 1.6); } for (const s of [-13, 13]) for (const y of [2.05, 5.2]) win(s, y, 0, 'x', '#ffffff', 1.35, 1.6);
-    B.box('plaster', 0, 1.9, 5.9, 4.4, 3.4, 1, '#ffffff', 0, .3); for (const s of [-.55, .55]) { B.box('wood', s, 1.55, 6.43, 1.05, 2.3, .08, T, 0, .8); B.box('glow', s, 2.05, 6.48, .6, .9, .03, '#5d7f8d'); B.box('plain', s * .25, 1.5, 6.5, .04, .3, .05, '#c9cdce'); } B.box('plain', 0, 3.55, 7, 5.2, .22, 3.2, '#c8c4b8'); for (const s of [-2.3, 2.3]) B.cyl('plain', s, 1.85, 8.3, .12, .12, 3.3, '#ffffff', 14); for (let k = 0; k < 3; k++) B.box('plain', 0, .08 + k * .12, 8.3 - k * .35, 4.8 - k * .3, .16, 1.2, '#a9a49a');
-    sign('ШКОЛА', T, '#ffffff', 0, 3.2, 6.44, 3.4, .5, x, z, 0); addBoxCol(x - 13.2, x + 13.2, z - 5.7, z + 5.7); addBoxCol(x - 2.3, x + 2.3, z + 5.6, z + 6.5); colliders.push({ x: x - 2.3, z: z + 8.3, r: .15 }, { x: x + 2.3, z: z + 8.3, r: .15 });
-    B.cyl('plain', 6, 3.4, 11, .05, .04, 6.8, '#e9ebe6', 10); B.box('plain', 6.75, 6.3, 11, 1.4, .42, .02, '#2f6fc4'); B.box('plain', 6.75, 5.88, 11, 1.4, .42, .02, '#f4cf2e'); colliders.push({ x: x + 6, z: z + 11, r: .1 });
-    for (const q of [-11, -9.2, -7.4]) { B.cyl('plain', q, 1.1, 10.5, .04, .04, 2.2, '#3a6f9a', 8); colliders.push({ x: x + q, z: z + 10.5, r: .08 }); } for (const q of [-10.1, -8.3]) B.cyl('plain', q, 2.1, 10.5, .022, .022, 1.8, '#b9bdbe', 8, 0, Math.PI / 2); B.cyl('plain', 11, 1.6, 10.5, .06, .06, 3.2, '#3a6f9a', 10); B.box('plain', 11, 3.2, 10.62, 1.3, .9, .05, '#ffffff'); B.add('plain', new THREE.TorusGeometry(.23, .015, 6, 18), mat4(11, 2.95, 10.9, Math.PI / 2), '#d2552e'); colliders.push({ x: x + 11, z: z + 10.5, r: .1 });
-    B.box('wood', -4.6, .45, 9.4, 1.8, .06, .4, '#a77b4e', 0, .6); for (const q of [-5.3, -3.9]) B.box('plain', q, .22, 9.4, .08, .44, .36, '#6c7376'); W.school = [-85, -19.4]; }
   // остановка с мозаикой
   { const x = 22, z = 8.6; at(x, z, Math.PI); const Q = rng(5), mc = ['#2f78b7', '#f2c230', '#e9e4d2', '#d2552e', '#3a9a8a']; B.box('plain', 0, 1.25, -1.2, 5, 2.5, .2, '#d9d5c8'); for (let a = 0; a < 20; a++) for (let b = 0; b < 9; b++) { const r = Math.hypot(a - 9.5, (b - 3) * 1.1), k = r < 2.6 ? 1 : r < 6 && Math.sin(Math.atan2(b - 3, a - 9.5) * 11) > 0 ? 3 : b < 2 ? 4 : r < 8 ? 2 : 0; B.box('plain', -2.35 + a * .247, .3 + b * .247, -1.09, .22, .22, .03, mc[Q() < .1 ? Q() * 5 | 0 : k]); }
     for (const q of [-2.45, 2.45]) B.box('plain', q, 1.25, -.4, .16, 2.5, 1.7, '#2f78b7'); B.box('plain', 0, 2.6, -.2, 5.6, .16, 2.6, '#c8c4b8'); B.box('wood', 0, .5, -.75, 4, .08, .45, '#a77b4e', 0, .6); for (const q of [-1.5, 1.5]) B.box('plain', q, .25, -.75, .1, .5, .4, '#777'); addBoxCol(x - 2.6, x + 2.6, z + .95, z + 1.4); }
   // колодец
   { at(-44, 9.8); B.box('wood', 0, .5, 0, 1.4, 1, 1.4, '#a07a52', 0, .7); B.box('plain', 0, 1.01, 0, 1.1, .02, 1.1, '#1b2a30'); for (const q of [-.75, .75]) B.box('plain', q, 1.3, 0, .1, 2.4, .1, '#7a5a3a'); B.add('wood', gable(2.1, .7, 1.9), mat4(0, 2.4, 0), '#5c86a8'); B.cyl('plain', 0, 1.6, 0, .1, .1, 1.5, '#8d6a44', 8, 0, Math.PI / 2); B.cyl('plain', .3, 1.18, .5, .13, .17, .3, '#9aa3a6'); addBoxCol(-44.8, -43.2, 9, 10.6); W.well = [-44, 8.4]; }
-  // церковь
-  { const x = -124, z = 48; at(x, z, Math.PI); B.box('plaster', 0, 2.6, 0, 8, 5.2, 12, '#ffffff', 0, .3); B.add('slate', gable(13, 2.6, 9.2), mat4(0, 5.2, 0, 0, Math.PI / 2), '#5d9b7d'); B.box('plaster', 0, 4.5, 6.6, 4, 9, 3.4, '#ffffff', 0, .3); B.box('wood', 0, 1.4, 8.34, 1.5, 2.6, .1, '#6a4526', 0, .8);
-    for (const [zz, y, r] of [[6.6, 9, 1.5], [-1, 7.4, 1.9]]) { B.cyl('plaster', 0, y + .5, zz, r * .75, r * .75, 1.6, '#ffffff', 8); B.add('shine', new THREE.LatheGeometry([[0, 0], [r * .8, 0], [r * 1.05, r * .55], [r * .8, r * 1.15], [r * .3, r * 1.6], [.08, r * 2.1], [0, r * 2.15]].map(p => new THREE.Vector2(...p)), 16), mat4(0, y + 1.3, zz), '#d9a62e'); B.box('shine', 0, y + 1.3 + r * 2.15 + .6, zz, .1, 1.4, .1, '#e8c04a'); B.box('shine', 0, y + 1.3 + r * 2.15 + .8, zz, .7, .1, .1, '#e8c04a'); }
-    addBoxCol(x - 4.2, x + 4.2, z - 8.5, z + 6.2); }
   // АЗС
   { const x = 300, z = 14; at(x, z, Math.PI); B.box('plain', 0, .06, 2, 24, .12, 13, '#a19c94'); B.box('plaster', -1, 1.5, -4.6, 7, 3, 3.6, '#f1eee4', 0, .3); B.box('plain', -1, 3.1, -4.6, 7.6, .25, 4.4, '#c43d2c'); B.box('glow', -2.4, 1.6, -2.77, 2.4, 1.2, .08, '#5d7f8d'); B.box('wood', 1, 1.15, -2.77, 1, 2.1, .08, '#7a5232', 0, .8); addBoxCol(x - 2.6, x + 4.6, z + 2.7, z + 6.5);
     for (const q of [-4.5, 4.5]) B.cyl('plain', q, 2.2, 3, .13, .13, 4.4, '#e9e6dc'); B.box('plain', 0, 4.5, 3, 12, .4, 5.4, '#e9e6dc'); B.box('plain', 0, 4.5, 5.72, 12.02, .42, .06, '#c43d2c'); colliders.push({ x: x + 4.5, z: z - 3, r: .2 }, { x: x - 4.5, z: z - 3, r: .2 });
@@ -374,7 +367,7 @@ function buildWorld(scene) {
   Shops.build({ B, M, at, sign, signs, addBoxCol, colliders, scene, W });
   // указатели на въездах
   for (const [r, k] of [[1, 296], [2, 230], [3, 40], [4, 60]]) { const L = ROADS[r].line, a = L[k] || L[L.length - 12], b = L[L.indexOf(a) + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), x = a.x + dz / l * 5.6, z = a.z - dx / l * 5.6, ry = Math.atan2(dx, dz); at(x, z, ry); for (const q of [-1.1, 1.1]) B.cyl('plain', q, 1, 0, .04, .04, 2, '#8d8f90', 6); sign(VIL.name, '#ffffff', '#16181b', 0, 2, .05, 2.8, .7, x, z, ry); B.box('plain', 0, 2, 0, 2.8, .7, .04, '#d9dcda'); }
-  VIL.build({ M, scene, colliders, addBoxCol, sign, terrain: terrain.material, ground: W.ground }); W.posts = VIL.post2;
+  VIL.build({ M, scene, colliders, addBoxCol, sign, terrain: terrain.material, ground: W.ground }); W.posts = VIL.post2; W.school = CIVIC.door;
 
   M.shine = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: lin('#ffe9a8') });
   Object.assign(W, { built: B.build(M, scene) }); Shops.finish(M, scene); for (const s of signs) s[0].receiveShadow = true;
@@ -384,13 +377,13 @@ function buildWorld(scene) {
   const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; for (const m of VIL.streams) m.material = water.material; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
-  const free = (x, z, r) => { if (jointAt(x, z)) return false; if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x - 55) < 7 + r && z > 17 && z < 27 + r || Math.abs(x - 214) < 8.4 + r && z > 3 && z < 27 + r || Math.abs(x - 246) < 9.6 + r && z > 3 && z < 27.5 + r || Math.abs(x + 85) < 14 + r && z > -36 && z < -16 + r) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
+  const free = (x, z, r) => { if (jointAt(x, z)) return false; if (Math.abs(x - 76) < 6.4 + r && z > 16 && z < 27.5 + r || Math.abs(x - 55) < 7 + r && z > 17 && z < 27 + r || Math.abs(x - 214) < 8.4 + r && z > 3 && z < 27 + r || Math.abs(x - 246) < 9.6 + r && z > 3 && z < 27.5 + r || CIVIC.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
   W.free = free; function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 80 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();
     for (const k in cells) { const L = cells[k], g = new THREE.BufferGeometry(); for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); if (geo.index) g.setIndex(geo.index);
       let cx = 0, cz = 0; for (const t of L) { cx += t[0] / L.length; cz += t[1] / L.length; } let rr = 0; for (const t of L) rr = Math.max(rr, Math.hypot(t[0] - cx, t[1] - cz)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(cx, H(cx, cz) + (shadow ? 4 : 0), cz), rr + (shadow ? 11 : 6)); // настоящий размер: лишнее не попадает ни в кадр, ни в тени
-      const im = new THREE.InstancedMesh(g, mat, L.length); L.forEach((t, i) => { p.set(t[0], H(t[0], t[1]) - .04, t[1]); q.setFromEuler(e.set(0, t[3], 0)); s.set(t[2], t[2] * (t[4] || 1), t[2]); im.setMatrixAt(i, m.compose(p, q, s)); const v = .82 + .36 * ((i * 0.618) % 1); im.setColorAt(i, cc.setRGB(v, v, v * .95)); }); im.frustumCulled = true; /* в r128 у инстансов это выключено */ im.castShadow = !!shadow; im.receiveShadow = true; if (mat.alphaTest) im.customDepthMaterial = mat.userData.depth; scene.add(im); out.push(im); im.userData.c = [cx, cz]; L.forEach(t => { t.im = im; }); }
+      const im = new THREE.InstancedMesh(g, mat, L.length); L.forEach((t, i) => { p.set(t[0], H(t[0], t[1]) - .04, t[1]); q.setFromEuler(e.set(0, t[3], 0)); s.set(t[2], t[2] * (t[4] || 1), t[2]); im.setMatrixAt(i, m.compose(p, q, s)); const v = .82 + .36 * ((i * 0.618) % 1); im.setColorAt(i, cc.setRGB(v, v, v * .95)); }); im.frustumCulled = true; /* в r128 у инстансов это выключено */ im.castShadow = !!shadow; im.receiveShadow = true; if (mat.alphaTest) im.customDepthMaterial = mat.userData.depth; scene.add(im); out.push(im); (W.sown || (W.sown = [])).push([im, cx, cz, rr]); im.userData.c = [cx, cz]; L.forEach(t => { t.im = im; }); }
     return out;
   }
   const one = f => { const b = new Batch(); f(b); const g = new THREE.Group(); return b.build({ a: M.plain }, g).a.geometry; }, two = f => { const b = new Batch(); f(b); const o = b.build({ a: M.plain, l: M.leaf, n: M.needle }, new THREE.Group()); return [o.a.geometry, (o.l || o.n).geometry]; };
@@ -419,6 +412,7 @@ function buildWorld(scene) {
   for (let k = 0; k < 26; k++) { const a = k / 26 * 6.28, x = POND.x + Math.cos(a) * (POND.r + 7 + R() * 5), z = POND.z + Math.sin(a) * (POND.r + 7 + R() * 5); if (free(x, z, 3)) lists.birch.push([x, z, .7 + R() * .4, R() * 6, 1]); }
   { const ok = (x, z, r) => free(x, z, r) && VIL.sample(VIL.deep, x, z) < .55, put = (k, x, z, s) => lists[k].push([x, z, s, R() * 6, 1]);
     const TR = PLAN.trees; for (let k = 0; k < TR.length; k += 3) { const x = TR[k] / 2, z = TR[k + 1] / 2, yard = TR[k + 2] & 1, r = TR[k + 2] >> 1, q = R(); if (!ok(x, z, 1.3)) continue; const s = .72 + r * .055 + R() * .2; if (r < 3 && q < .4) put('bush', x, z, s); else if (yard && r < 6 && q < .72) put('apple', x, z, s); else put(q < .55 ? 'birch' : 'poplar', x, z, s); } // каждое дерево - крона со снимка
+    for (const [x, z, k] of CIVIC.trees()) if (ok(x, z, 1)) put(k, x, z, .85 + R() * .3); // аллеи у площади и школы
     for (const t of VIL.bushes) if (ok(t[0], t[1], .8)) put('bush', t[0], t[1], .6 + R() * .4); }
 
 
@@ -427,6 +421,7 @@ function buildWorld(scene) {
   VIL.crowns = ['poplar', 'birch', 'apple', 'pine', 'bush'].flatMap(k => lists[k].map(t => [t[0], t[1], k === 'bush' ? 1.6 : 3.1]));
   for (let a = 188; a < 262; a += 1.55) for (let b = 26; b < 96; b += 1.9) { const x = a + R() * .5, z = b + R() * .5; if (fieldAt(x, z) === 'sun' && !(z < 30.5 && (Math.abs(x - 214) < 10 || Math.abs(x - 246) < 11))) lists.sun.push([x, z, .95 + R() * .3, .4 + R() * .5 - 1, 1]); }
   for (const k of ['poplar', 'birch', 'apple', 'pine']) for (const t of lists[k]) colliders.push({ x: t[0], z: t[1], r: .25 * t[2] });
+  W.plants = { poplar, birch, apple, pine, bush };
   for (const [g, l, m] of [[poplar, lists.poplar], [birch, lists.birch], [apple, lists.apple], [pine, lists.pine, M.needle], [bush, lists.bush]]) { const n = [...scatter(g[0], M.plain, l, true), ...scatter(g[1], m || M.leaf, l, true)]; W.treeN.push(...n); }
   for (const [k, g] of Object.entries(farTree)) { const C = {}; for (const t of lists[k]) { const q = Math.floor(t[0] / 320) + ',' + Math.floor(t[1] / 320); (C[q] || (C[q] = [])).push(t); } // вдали деревья проще и собраны крупными кусками
     for (const q in C) { const L = C[q], [i, j] = q.split(',').map(Number), f = new THREE.BufferGeometry(); for (const a in g.attributes) f.setAttribute(a, g.attributes[a]); if (g.index) f.setIndex(g.index); f.boundingSphere = new THREE.Sphere(new THREE.Vector3(i * 320 + 160, 4, j * 320 + 160), 245); const im = new THREE.InstancedMesh(f, M.plain, L.length), e = new THREE.Matrix4(), S = new THREE.Matrix4(); im.frustumCulled = true; im.receiveShadow = true; im.userData.L = L.map(t => ({ im: t.im, m: mat4(t[0], H(t[0], t[1]) - .04, t[1], 0, t[3], 0).multiply(S.makeScale(t[2], t[2], t[2])).clone() })); im.userData.k = -1; for (let c = new THREE.Color(1, 1, .96), n = 0; n < L.length; n++) im.setColorAt(n, c); scene.add(im); W.treeF.push(im); } }

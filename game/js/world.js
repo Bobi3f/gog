@@ -97,6 +97,7 @@ const TEX = {
 
 /* ---------- дороги и рельеф ---------- */
 const ROADS = [{ type: 'asphalt', w: 3.7, closed: true, pts: VIL.ring }, ...VIL.roads]; // план села в village.js
+const BOUNDS = VIL.bounds;
 const POND = { x: -122, z: 216, r: 34 };
 const HOME = (() => { // двор игрока: дом со снимка на нижней улице. Внутри двор размечен как раньше: улица вдоль z = 0, дом в точке (-20, -24)
   const [hx, hz, a, d] = PLAN.houses[458], nx = Math.sin(a), nz = Math.cos(a), ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s = Math.sin(ry), ox = hx - nx * d, oz = hz - nz * d;
@@ -114,7 +115,7 @@ for (const r of ROADS) {
 }
 // качество дорог по карте игрока: 1 ровная, 2 горка, 3 разбитая; номера точек оси, шаг 2,5 м
 ROADS.forEach(r => { r.q = new Uint8Array(r.line.length); });
-for (const [i, a, b, q] of [[0, 0, 524, 1], [0, 525, 827, 3], [0, 828, 1155, 1], [0, 1156, 9e3, 2], [1, 0, 9e3, 1], [2, 0, 153, 2], [2, 154, 9e3, 1], [3, 0, 9e3, 1], [4, 0, 134, 3], [8, 11, 327, 3], [9, 0, 9e3, 3], [10, 0, 9e3, 1], [14, 24, 197, 3], [15, 0, 9e3, 3], [17, 0, 417, 3], [18, 0, 9e3, 3], [19, 0, 190, 3], [20, 0, 85, 3], [20, 316, 353, 3], [21, 0, 9e3, 3], [25, 0, 67, 3]]) ROADS[i].q.fill(q, a, b + 1);
+for (const [i, a, b, q] of [[0, 0, 524, 1], [0, 525, 827, 3], [0, 828, 1155, 1], [0, 1156, 9e3, 2], [1, 0, 9e3, 1], [2, 0, 153, 2], [2, 154, 9e3, 1], [3, 0, 9e3, 1], [4, 0, 134, 3], [8, 11, 327, 3], [9, 0, 9e3, 3], [10, 0, 9e3, 1], [14, 9, 197, 3], [15, 0, 9e3, 3], [17, 0, 417, 3], [18, 0, 9e3, 3], [19, 0, 9e3, 3], [20, 0, 85, 3], [20, 316, 9e3, 3], [21, 0, 9e3, 3], [25, 0, 67, 3], [28, 0, 9e3, 3]]) ROADS[i].q.fill(q, a, b + 1);
 VIL.settle(ROADS, PADS, POND);
 const FRIEND = (() => { const L = VIL.lots.find(l => l.id === 224), P = (u, v) => [L.x + L.tx * u + L.nx * v, L.z + L.tz * u + L.nz * v], g = P(1.6, L.f - 1.6); return { id: 224, x: g[0], z: g[1], P, home: P(0, 14), face: Math.atan2(L.nx, L.nz) }; })(); // дом подруги по разметке игрока
 DATA.people.push({ id: 'podruga', name: 'Подруга', coat: '#e79ab0', pants: '#5a6fa0', hair: '#5a3420', skirt: true, near: true, face: FRIEND.face, home: FRIEND.home, plan: [[8, FRIEND.x, FRIEND.z], [21.5, null]], lines: ['Привет! Я тебя по мотору узнала.', 'Прокатишь до магазина?', 'Заезжай вечером, чаю попьём.'] });
@@ -125,12 +126,14 @@ function roadAt(x, z, rad = 2) { // ближайшая дорога: расст�
   return { edge: best, road, idx };
 }
 const UP = (() => { const L = ROADS[2].line, X = []; let k = 0; for (let z = 385; z <= 1444; z += 4) { while (k < L.length - 2 && L[k + 1].z < z) k++; X.push(L[k].x); } return { X, at: z => X[clamp(Math.round((z - 385) / 4), 0, X.length - 1)] }; })(); // улица от перекрёстка на юг: ровный подъём
-const HILL = (() => { // горка на главной улице: от перекрёстка вверх к развилке, спуск к речке и снова вверх. Сетка 8 м: доля и высота
-  const L = ROADS[0].line, S = 8, X0 = -460, Z0 = 60, NX = 200, NZ = 110, A = new Float32Array(NX * NZ), Y = new Float32Array(NX * NZ), K = [[960, 2, 0], [1050, 2.5, 1], [1100, 4.8, 1], [1156, 7.6, 1], [1266, 2.4, 1], [1316, 2.2, 1], [1382, 12.2, 1], [1540, 3.9, 1], [1560, 3.8, 1], [1645, 1.6, 1], [1682, .4, 0]], P = [];
-  for (let k = 960; k <= 1682; k += 4) { let j = 0; while (j < K.length - 2 && K[j + 1][0] < k) j++; const a = K[j], b = K[j + 1], t = clamp((k - a[0]) / (b[0] - a[0])), e = lerp(t, t * t * (3 - 2 * t), .6); P.push([L[k].x, L[k].z, lerp(a[1], b[1], e), lerp(a[2], b[2], t)]); }
-  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * S, z = Z0 + j * S; let m = 1e9, w = 0, y = 0, a = 0; for (const p of P) { const d = (p[0] - x) ** 2 + (p[1] - z) ** 2; if (d < m) m = d; } if (m > 230 * 230) continue; const s2 = 2 * (22 * 22 + m * .3); for (const p of P) { const g = Math.exp((m - (p[0] - x) ** 2 - (p[1] - z) ** 2) / s2); w += g; y += g * p[2]; a += g * p[3]; }
-    m = Math.sqrt(m); const n = VIL.sample(VIL.near, x, z), c = j * NX + i; Y[c] = y / w; A[c] = a / w * (1 - smooth(40, 225, m)) * lerp(smooth(10, 75, n), 1, 1 - smooth(14, 55, m)) * lerp(smooth(POND.r + 4, POND.r + 90, Math.hypot(x - POND.x, z - POND.z)) * (z > 385 ? smooth(20, 200, Math.abs(x - UP.at(z))) : 1), 1, 1 - smooth(14, 75, m)); }
-  return (x, z, h) => { const u = (x - X0) / S, v = (z - Z0) / S, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return h; const a = u - i, b = v - j, k = j * NX + i, g = q => (q[k] * (1 - a) + q[k + 1] * a) * (1 - b) + (q[k + NX] * (1 - a) + q[k + NX + 1] * a) * b, w = g(A); return w > .001 ? w > .999 ? g(Y) : h + (g(Y) - h) * w : h; };
+const HILL = (() => { // высоты дорог по карте игрока: фиолетовые ровные, главная улица - в гору к развилке, спуск к речке и снова вверх. Сетка 12 м: доля и высота
+  const S = 12, X0 = BOUNDS.x0 - 24, Z0 = -640, NX = 300, NZ = 140, A = new Float32Array(NX * NZ), Y = new Float32Array(NX * NZ), M = new Float32Array(NX * NZ).fill(1e9), WS = new Float32Array(NX * NZ), P = [], F = 230;
+  const path = (r, K) => { const L = ROADS[r].line; for (let k = K[0][0]; k <= Math.min(L.length - 1, K[K.length - 1][0]); k += 5) { let j = 0; while (j < K.length - 2 && K[j + 1][0] < k) j++; const a = K[j], b = K[j + 1], t = clamp((k - a[0]) / (b[0] - a[0])), e = lerp(t, t * t * (3 - 2 * t), .6); P.push([L[k].x, L[k].z, lerp(a[1], b[1], e), lerp(a[2], b[2], t)]); } };
+  path(0, [[60, 0, 1], [300, 0, 1], [430, 1, 1], [525, 3, 1], [610, 3, 0]]); path(0, [[815, 1.8, 0], [845, 2, 1], [1156, 7.6, 1], [1266, 2.4, 1], [1316, 2.2, 1], [1382, 12.2, 1], [1540, 3.9, 1], [1560, 3.8, 1], [1645, 1.6, 1], [1682, .4, 0]]); path(1, [[12, 3.8, 1], [250, 3, 1], [505, 3, 1]]);
+  const each = f => { for (const p of P) for (let j = Math.max(0, Math.ceil((p[1] - F - Z0) / S)); j <= Math.min(NZ - 1, (p[1] + F - Z0) / S); j++) for (let i = Math.max(0, Math.ceil((p[0] - F - X0) / S)); i <= Math.min(NX - 1, (p[0] + F - X0) / S); i++) f(p, j * NX + i, (p[0] - X0 - i * S) ** 2 + (p[1] - Z0 - j * S) ** 2); };
+  each((p, c, d) => { if (d < M[c]) M[c] = d; }); each((p, c, d) => { const q = (d - M[c]) / (2 * (22 * 22 + M[c] * .3)); if (q > 9) return; const g = Math.exp(-q); WS[c] += g; Y[c] += g * p[2]; A[c] += g * p[3]; });
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const c = j * NX + i; if (!WS[c]) continue; const x = X0 + i * S, z = Z0 + j * S, m = Math.sqrt(M[c]); Y[c] /= WS[c]; A[c] = A[c] / WS[c] * (1 - smooth(40, 225, m)) * lerp(smooth(10, 75, VIL.sample(VIL.near, x, z)), 1, 1 - smooth(14, 55, m)) * lerp(smooth(POND.r + 4, POND.r + 90, Math.hypot(x - POND.x, z - POND.z)) * (z > 385 ? smooth(20, 200, Math.abs(x - UP.at(z))) : 1), 1, 1 - smooth(14, 75, m)); }
+  return (x, z, h) => { const u = (x - X0) / S, v = (z - Z0) / S, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return h; const a = u - i, b = v - j, k = j * NX + i, g = q => (q[k] * (1 - a) + q[k + 1] * a) * (1 - b) + (q[k + NX] * (1 - a) + q[k + NX + 1] * a) * b, w = g(A); if (w < .001) return h; let y = 0, s = 0; for (const [n, e] of [[k, (1 - a) * (1 - b)], [k + 1, a * (1 - b)], [k + NX, (1 - a) * b], [k + NX + 1, a * b]]) if (WS[n]) { y += Y[n] * e; s += e; } return h + (y / s - h) * w; };
 })();
 function H(x, z) { const h = H0(x, z); if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
 function H0(x, z) {
@@ -139,10 +142,9 @@ function H0(x, z) {
   const dp = Math.hypot(x - POND.x, z - POND.z); m *= smooth(POND.r, POND.r + 60, dp);
   let h = m ? m * (8 * Math.sin(x * .0085 + 1) * Math.cos(z * .0092) + 3 * Math.sin(x * .017 + z * .012)) : 0;
   if (z > 385 && x < 700) { const dx = x - UP.at(z), s = z - 385, n = smooth(20, 310, VIL.sample(VIL.near, x, z)); h = lerp(h, 3.9, smooth(0, 90, s) * (1 - smooth(130, 340, Math.abs(dx))) * n) + (s < 90 ? s * s / 180 : s < 390 ? s - 45 : 345 + 55 * (1 - Math.exp((390 - s) / 55))) * .03 * n * (1 - smooth(110, 640, dx)); }
-  if (z > 60 && z < 940) h = HILL(x, z, h);
+  h = HILL(x, z, h);
   return h - Math.max(2.4 * (1 - smooth(POND.r * .5, POND.r + 5, dp)), VIL.sample(VIL.deep, x, z));
 }
-const BOUNDS = VIL.bounds;
 const TSTEP = 10; // сетка земли крупная, поэтому полотно дороги не ниже её граней: иначе земля вылезает сквозь асфальт
 function terrY(x, z) { const u = (x - BOUNDS.x0) / TSTEP, v = (z - BOUNDS.z0) / TSTEP, i = Math.floor(u), j = Math.floor(v), a = u - i, b = v - j, P = (p, q) => { const X = BOUNDS.x0 + p * TSTEP, Z = BOUNDS.z0 + q * TSTEP, k = VIL.cell(X, Z); return H(X, Z) - (Math.hypot(X - POND.x, Z - POND.z) < 38 || k >= 0 && VIL.deep[k] > .02 ? 1.2 : 0); }; const p1 = P(i + 1, j), p2 = P(i, j + 1); return a + b < 1 ? P(i, j) * (1 - a - b) + p1 * a + p2 * b : P(i + 1, j + 1) * (a + b - 1) + p2 * (1 - a) + p1 * (1 - b); }
 const roadY = (x, z) => { const h = H(x, z); return Math.min(h + .22, Math.max(h, terrY(x, z) + .015)); };
@@ -397,7 +399,7 @@ function buildWorld(scene) {
   Shops.build({ B, M, at, sign, signs, addBoxCol, colliders, scene, W });
   // указатели на въездах
   for (const [r, k] of [[1, 296], [2, 230], [3, 40], [4, 60]]) { const L = ROADS[r].line, a = L[k] || L[L.length - 12], b = L[L.indexOf(a) + 1], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz), x = a.x + dz / l * 5.6, z = a.z - dx / l * 5.6, ry = Math.atan2(dx, dz); at(x, z, ry); for (const q of [-1.1, 1.1]) B.cyl('plain', q, 1, 0, .04, .04, 2, '#8d8f90', 6); sign(VIL.name, '#ffffff', '#16181b', 0, 2, .05, 2.8, .7, x, z, ry); B.box('plain', 0, 2, 0, 2.8, .7, .04, '#d9dcda'); }
-  VIL.build({ M, scene, colliders, addBoxCol, sign, terrain: terrain.material, ground: W.ground }); W.posts = VIL.post2; W.school = CIVIC.door;
+  VIL.build({ M, scene, colliders, addBoxCol, sign, terrain: terrain.material, ground: W.ground }); W.posts = VIL.post2; W.school = CIVIC.door; Yard.build({ B, at, colliders }); Race.build({ B, at, sign, colliders }); Signs.build({ M, B, at, scene, colliders });
 
   M.shine = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 80, specular: lin('#ffe9a8') });
   Object.assign(W, { built: B.build(M, scene) }); Shops.finish(M, scene); for (const s of signs) s[0].receiveShadow = true;
@@ -407,7 +409,7 @@ function buildWorld(scene) {
   const water = new THREE.Mesh(new THREE.CircleGeometry(POND.r, 40), new THREE.MeshPhongMaterial({ color: lin('#4d7f95'), shininess: 120, transparent: true, opacity: .86, specular: lin('#ffffff') })); water.rotation.x = -Math.PI / 2; water.position.set(POND.x, -.75, POND.z); scene.add(water); W.water = water; for (const m of VIL.streams) m.material = water.material; colliders.push({ x: POND.x, z: POND.z, r: POND.r - 9 });
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
-  const free = (x, z, r) => { if (jointAt(x, z)) return false; for (const f of FLATS) if (Math.abs(x - f[0]) < f[2] + r && Math.abs(z - f[1]) < f[3] + r) return false; if (CIVIC.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
+  const free = (x, z, r) => { if (jointAt(x, z)) return false; for (const f of FLATS) if (Math.abs(x - f[0]) < f[2] + r && Math.abs(z - f[1]) < f[3] + r) return false; if (CIVIC.near(x, z, r) || Yard.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
   W.free = free; function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 80 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();

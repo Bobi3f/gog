@@ -28,7 +28,7 @@ Object.assign(Life, {
     const j = Opt.bump / 100; m.sy = (s[0].y + s[1].y) / 2 * j; m.sp = j * (s[0].y - s[1].y) / (car ? 2.76 : 1.42);
   },
   holeHit(m, on, d, v, lx, ax, car) {
-    const p = clamp(d * v / (car ? 2.1 : 1.6), .12, 1.4); m.v *= 1 - Math.min(.09, d * .45); if (!on) return; this.stat.holes = (this.stat.holes || 0) + 1;
+    const p = clamp(d * v / (car ? 2.1 : 1.6), .12, 1.4); m.v *= 1 - Math.min(.09, d * .45); if (!on) return; this.stat.holes = (this.stat.holes || 0) + 1; GF.ev('hole', p);
     Sound.hole(p, car); this.shake = Math.min(.13, Math.max(this.shake || 0, (.025 + p * (car ? .055 : .075)) * Opt.bump / 100)); if (ax === 0) m.yaw += (Math.random() - .5) * p * (car ? .012 : .03) + (car ? Math.sign(lx) * -p * .006 : 0); if (!car && m.lean !== undefined) m.lean += (Math.random() - .5) * p * .12;
     try { if (navigator.vibrate) navigator.vibrate(20 + p * 50 | 0); } catch (e) {}
     const hard = surfAt(m.x, m.z) === 'asphalt', wet = (this.wet || 0) > .35, y = H(m.x, m.z) + .12; if (this.fx) for (let k = 0; k < 5 + p * 7; k++) this.fx.add(m.x + (Math.random() - .5) * .8 + lx * Math.cos(m.yaw), y, m.z + (Math.random() - .5) * .8 - lx * Math.sin(m.yaw), (Math.random() - .5) * 2.4, .6 + Math.random() * 1.6, (Math.random() - .5) * 2.4, .5 + Math.random() * .4, .06, wet ? .12 : .5, wet ? .6 : .3, wet ? [.6, .68, .7] : hard ? [.5, .48, .45] : [.66, .56, .4], wet ? 7 : 1.5);

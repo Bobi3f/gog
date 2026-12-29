@@ -65,7 +65,7 @@ const UI = {
 
   /* ---- меню ---- */
   open: null, tab: 'Дела',
-  show(k, tab) { Held.drop(); this.open = k; if (tab) this.tab = tab; Inp.gas = Inp.brake = Inp.x = Inp.y = 0; $('#menu').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); this.draw(); }, hide() { this.open = null; $('#set').hidden = true; this.fit = {}; $('#menu').hidden = $('#mapv').hidden = true; },
+  show(k, tab) { Held.drop(); this.open = k; if (tab) this.tab = tab; Inp.gas = Inp.brake = Inp.x = Inp.y = 0; $('#menu').hidden = false; if (document.pointerLockElement) document.exitPointerLock(); this.draw(); }, hide() { this.open = null; GF.close(); $('#set').hidden = true; this.fit = {}; $('#menu').hidden = $('#mapv').hidden = true; },
   /* ---- большая карта: сдвиг пальцем, щипок, метка касанием; игра на это время стоит ---- */
   mv: { x: 0, z: 0, s: 2 },
   openMap() { this.show('map'); $('#menu').hidden = true; $('#mapv').hidden = false; const p = GAME.pos(); Object.assign(this.mv, { x: p.x, z: p.z, s: Math.max(1.1, Math.min(2.2, View.w / 330)) }); this.drawMap(); },

@@ -115,7 +115,7 @@ for (const r of ROADS) {
 }
 // качество дорог по карте игрока: 1 ровная, 2 горка, 3 разбитая; номера точек оси, шаг 2,5 м
 ROADS.forEach(r => { r.q = new Uint8Array(r.line.length); });
-for (const [i, a, b, q] of [[0, 0, 524, 1], [0, 525, 827, 3], [0, 828, 1155, 1], [0, 1156, 9e3, 2], [1, 0, 9e3, 1], [2, 0, 153, 2], [2, 154, 9e3, 1], [3, 0, 9e3, 1], [4, 0, 134, 3], [8, 11, 327, 3], [9, 0, 9e3, 3], [10, 0, 9e3, 1], [14, 9, 197, 3], [15, 0, 9e3, 3], [17, 0, 417, 3], [18, 0, 9e3, 3], [19, 0, 9e3, 3], [20, 0, 85, 3], [20, 316, 9e3, 3], [21, 0, 9e3, 3], [25, 0, 67, 3], [28, 0, 9e3, 3]]) ROADS[i].q.fill(q, a, b + 1);
+for (const [i, a, b, q] of [[0, 0, 524, 1], [0, 525, 827, 3], [0, 828, 1155, 1], [0, 1156, 9e3, 2], [1, 0, 9e3, 1], [2, 0, 153, 2], [2, 154, 9e3, 1], [3, 0, 9e3, 1], [4, 0, 134, 3], [8, 0, 9e3, 3], [9, 0, 9e3, 3], [10, 0, 9e3, 1], [14, 0, 197, 3], [15, 0, 9e3, 3], [17, 0, 417, 3], [18, 0, 9e3, 3], [19, 0, 9e3, 3], [20, 0, 85, 3], [20, 316, 9e3, 3], [21, 0, 9e3, 3], [25, 0, 67, 3], [28, 0, 9e3, 3], [29, 0, 9e3, 3], [30, 0, 9e3, 3]]) ROADS[i].q.fill(q, a, b + 1);
 VIL.settle(ROADS, PADS, POND);
 const FRIEND = (() => { const L = VIL.lots.find(l => l.id === 224), P = (u, v) => [L.x + L.tx * u + L.nx * v, L.z + L.tz * u + L.nz * v], g = P(1.6, L.f - 1.6); return { id: 224, x: g[0], z: g[1], P, home: P(0, 14), face: Math.atan2(L.nx, L.nz) }; })(); // дом подруги по разметке игрока
 DATA.people.push({ id: 'podruga', name: 'Подруга', coat: '#e79ab0', pants: '#5a6fa0', hair: '#5a3420', skirt: true, near: true, face: FRIEND.face, home: FRIEND.home, plan: [[8, FRIEND.x, FRIEND.z], [21.5, null]], lines: ['Привет! Я тебя по мотору узнала.', 'Прокатишь до магазина?', 'Заезжай вечером, чаю попьём.'] });
@@ -135,14 +135,24 @@ const HILL = (() => { // высоты дорог по карте игрока: �
   for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const c = j * NX + i; if (!WS[c]) continue; const x = X0 + i * S, z = Z0 + j * S, m = Math.sqrt(M[c]); Y[c] /= WS[c]; A[c] = A[c] / WS[c] * (1 - smooth(40, 225, m)) * lerp(smooth(10, 75, VIL.sample(VIL.near, x, z)), 1, 1 - smooth(14, 55, m)) * lerp(smooth(POND.r + 4, POND.r + 90, Math.hypot(x - POND.x, z - POND.z)) * (z > 385 ? smooth(20, 200, Math.abs(x - UP.at(z))) : 1), 1, 1 - smooth(14, 75, m)); }
   return (x, z, h) => { const u = (x - X0) / S, v = (z - Z0) / S, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return h; const a = u - i, b = v - j, k = j * NX + i, g = q => (q[k] * (1 - a) + q[k + 1] * a) * (1 - b) + (q[k + NX] * (1 - a) + q[k + NX + 1] * a) * b, w = g(A); if (w < .001) return h; let y = 0, s = 0; for (const [n, e] of [[k, (1 - a) * (1 - b)], [k + 1, a * (1 - b)], [k + NX, (1 - a) * b], [k + NX + 1, a * b]]) if (WS[n]) { y += Y[n] * e; s += e; } return h + (y / s - h) * w; };
 })();
-function H(x, z) { const h = H0(x, z); if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
+const LOW = (() => { // на главной улице дорога идёт по насыпи, дворы и дома ниже неё. Сетка 3 м, дальше от дороги земля сходится с прежней
+  const S = 3, L = ROADS[0].line, a = 1345, b = 1605, D = 2.2, X0 = -330, Z0 = 260, NX = 220, NZ = 140, G = new Float32Array(NX * NZ), E = new Float32Array(NX * NZ), other = [], yards = VIL.lots.filter(l => l.hx > X0 && l.hx < X0 + NX * S && l.hz > Z0 && l.hz < Z0 + NZ * S); ROADS.forEach((r, i) => { if (i) for (let k = 0; k < r.line.length; k += 2) { const p = r.line[k]; if (p.x > X0 - 30 && p.x < X0 + NX * S + 30 && p.z > Z0 - 30 && p.z < Z0 + NZ * S + 30) other.push(p); } });
+  for (let j = 0; j < NZ; j++) for (let i = 0; i < NX; i++) { const x = X0 + i * S, z = Z0 + j * S; let d = 1e9, n = 0; for (let k = a - 30; k <= b + 30; k++) { const e = (L[k].x - x) ** 2 + (L[k].z - z) ** 2; if (e < d) { d = e; n = k; } } d = Math.sqrt(d); if (d > 110) continue; let w = smooth(5.5, 21, d); for (const l of yards) w = Math.max(w, (1 - smooth(8, 15, Math.hypot(l.hx - x, l.hz - z))) * smooth(4.6, 11, d)); let v = D * w * (1 - smooth(52, 108, d)) * smooth(12, 40, VIL.sample(VIL.near, x, z)); E[j * NX + i] = smooth(a, a + 40, n) * (1 - smooth(b - 45, b, n)); if (v < .001) continue; let o = 1e9; for (const p of other) o = Math.min(o, (p.x - x) ** 2 + (p.z - z) ** 2); G[j * NX + i] = v * smooth(5, 26, Math.sqrt(o)); }
+  for (let q = 0; q < 3; q++) for (const [n, m, s, w] of [[NZ, NX, 1, NX], [NX, NZ, NX, 1]]) for (let j = 0; j < n; j++) { const l = Array.from({ length: m }, (_, i) => E[j * w + i * s]); for (let i = 0; i < m; i++) { let v = 0; for (let k = -5; k <= 5; k++) v += l[clamp(i + k, 0, m - 1)]; E[j * w + i * s] = v / 11; } } // концы насыпи сходят на нет плавно
+  for (let k = 0; k < G.length; k++) G[k] *= E[k];
+  return (x, z) => { const u = (x - X0) / S, v = (z - Z0) / S, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i > NX - 2 || j > NZ - 2) return 0; const e = u - i, f = v - j, k = j * NX + i; return (G[k] * (1 - e) + G[k + 1] * e) * (1 - f) + (G[k + NX] * (1 - e) + G[k + NX + 1] * e) * f; };
+})();
+const PLOT = { x: HOME.p(-23.1, -20)[0], z: HOME.p(-23.1, -20)[1], y: null }; // ровная площадка под домом и сараем игрока
+function H(x, z) { const h = H0(x, z), px = x - PLOT.x, pz = z - PLOT.z;
+  if (px * px + pz * pz < 400) { const d = Math.hypot(Math.max(0, Math.abs(HOME.c * px - HOME.s * pz) - 8.2), Math.max(0, Math.abs(HOME.s * px + HOME.c * pz) - 8)); if (d < 5) { if (PLOT.y === null) PLOT.y = H0(...HOME.p(-25, -18)); return lerp(PLOT.y, h, smooth(0, 5, d)); } }
+  if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
 function H0(x, z) {
   let m = smooth(10, 170, Math.max(Math.abs(x) - 190, Math.abs(z) - 60)) * VIL.sample(VIL.hill, x, z);
   if (m) for (const p of PADS) m *= smooth(p[2], p[2] + 60, Math.hypot(x - p[0], z - p[1]));
   const dp = Math.hypot(x - POND.x, z - POND.z); m *= smooth(POND.r, POND.r + 60, dp);
   let h = m ? m * (8 * Math.sin(x * .0085 + 1) * Math.cos(z * .0092) + 3 * Math.sin(x * .017 + z * .012)) : 0;
   if (z > 385 && x < 700) { const dx = x - UP.at(z), s = z - 385, n = smooth(20, 310, VIL.sample(VIL.near, x, z)); h = lerp(h, 3.9, smooth(0, 90, s) * (1 - smooth(130, 340, Math.abs(dx))) * n) + (s < 90 ? s * s / 180 : s < 390 ? s - 45 : 345 + 55 * (1 - Math.exp((390 - s) / 55))) * .03 * n * (1 - smooth(110, 640, dx)); }
-  h = HILL(x, z, h);
+  h = HILL(x, z, h) - LOW(x, z);
   return h - Math.max(2.4 * (1 - smooth(POND.r * .5, POND.r + 5, dp)), VIL.sample(VIL.deep, x, z));
 }
 const TSTEP = 10; // сетка земли крупная, поэтому полотно дороги не ниже её граней: иначе земля вылезает сквозь асфальт
@@ -288,7 +298,9 @@ function buildWorld(scene) {
   function fence(x0, z0, x1, z1, col, gate) { // штакетник; gate - [от, до] в метрах
     const L = Math.hypot(x1 - x0, z1 - z0), a = Math.atan2(-(z1 - z0), x1 - x0); at(x0, z0, a);
     const parts = gate ? [[0, gate[0]], [gate[1], L]] : [[0, L]];
-    for (const [s, e] of parts) { if (e - s < .4) continue; for (const y of [.4, .95]) B.box('plain', (s + e) / 2, y, 0, e - s, .08, .05, col); for (let q = s; q <= e; q += .27) B.box('plain', q, .66, .05, .12, 1.15 + .06 * Math.sin(q * 9), .03, col);
+    for (const [s, e] of parts) { if (e - s < .4) continue; const ux = (x1 - x0) / L, uz = (z1 - z0) / L, wh = q => { const o = [x0 + ux * q, z0 + uz * q]; return H(...(MOVE ? MOVE.p(...o) : HOME.on ? HOME.p(...o) : o)); }, y0 = wh(0), n = Math.max(1, Math.round((e - s) / 1.6)); // забор идёт по земле
+      for (let k = 0; k < n; k++) { const p = s + (e - s) * k / n, q = s + (e - s) * (k + 1) / n, u = wh(p) - y0, v = wh(q) - y0; for (const y of [.4, .95]) B.box('plain', (p + q) / 2, y + (u + v) / 2, 0, Math.hypot(q - p, v - u) + .02, .08, .05, col, 0, 0, 0, Math.atan2(v - u, q - p)); }
+      for (let q = s; q <= e; q += .27) B.box('plain', q, .66 + wh(q) - y0, .05, .12, 1.15 + .06 * Math.sin(q * 9), .03, col);
       const ca = Math.cos(a), sa = -Math.sin(a); addBoxCol(x0 + ca * s - .08, x0 + ca * e + .08, z0 + sa * s - .08, z0 + sa * e + .08); }
   }
   const walls = ['#ffffff', '#dfeaf0', '#f6e7bf', '#ffffff', '#e4ecd8', '#f3ddcb'], trims = ['#2f6fae', '#2f7d5b', '#2f6fae', '#a8452f', '#2b8a9b'], roofs = ['#c9c9c4', '#b5b8b8', '#b86a4c', '#c9c9c4'];

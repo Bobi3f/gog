@@ -35,7 +35,7 @@ class Batch {
     this.add(key, new THREE.CylinderGeometry(r2 || r, r, L, seg), m, color);
   }
   ball(key, x, y, z, rx, ry, rz, color, seg = 12) { this.add(key, new THREE.SphereGeometry(1, seg, Math.max(6, seg * .7 | 0)), new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion(), new THREE.Vector3(rx, ry, rz)), color); }
-  build(mats, parent, shadow = true) {
+  build(mats, parent, shadow = true) { if (this.mirs) parent.userData.mirs = this.mirs;
     const out = {};
     for (const k in this.b) {
       const o = this.b[k], g = new THREE.BufferGeometry();
@@ -47,6 +47,8 @@ class Batch {
   }
 }
 const _e = new THREE.Euler();
+// голова зеркала: корпус, ободок и стекло, повёрнуты к глазам; место стекла запоминается для живой картинки
+function mirHead(B, m, x, y, z, r, c) { const T = mat4(x, y, z, -.62, x < 0 ? .1 : -.1), at = q => T.clone().multiply(q); B.add(m, new THREE.SphereGeometry(1, 30, 16), at(new THREE.Matrix4().makeScale(r * 1.12, r * 1.12, .021)), c); B.add(m, new THREE.TorusGeometry(r * 1.055, .0044, 8, 40), at(mat4(0, 0, .013)), c); B.add('mirror', new THREE.CircleGeometry(r, 36), at(mat4(0, 0, .022))); (B.mirs = B.mirs || []).push({ T: at(mat4(0, 0, .0235)), r, s: Math.sign(x) }); }
 function mat4(x, y, z, rx = 0, ry = 0, rz = 0) { return new THREE.Matrix4().makeRotationFromEuler(_e.set(rx, ry, rz)).setPosition(x, y, z); }
 function gable(w, h, d) { // двускатная крыша, конёк вдоль X; развёрнутые UV в метрах
   const a = w / 2, b = d / 2, s = Math.hypot(b, h), p = [], u = [];

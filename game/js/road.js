@@ -134,4 +134,4 @@ const Life = {
 };
 const HAYTO = HOME.p(-4, -10.8);
 
-function soilRate(t, wet) { return t === 'asphalt' ? .000012 + .00009 * wet : (t === 'dirt' ? .00009 : .00016) * (1 + 2 * wet); } // грязь за метр пути
+function soilRate(t, wet) { return Opt.soil * (t === 'asphalt' ? .000012 + .00009 * wet : (t === 'dirt' ? .00009 : .00016) * (1 + 2 * wet)); } // грязь за метр пути

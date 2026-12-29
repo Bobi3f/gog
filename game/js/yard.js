@@ -1,7 +1,7 @@
 // Двор соседа Петра: дрова и огород за деньги, и заезд на время по селу.
 DATA.yard = { wood: { n: 10, pay: 24 }, garden: { pay: 22, kinds: [['Прополоть грядки', 'Вырвать бурьян', 'Бурьяна осталось', 1], ['Полить грядки', 'Полить куст', 'Сухих кустов осталось', 1], ['Выкопать картошку', 'Копнуть', 'Кустов осталось', 2]] } };
 const Yard = {
-  x: 144, z: 520, ry: HOME.ry, C: Math.cos(HOME.ry), S: Math.sin(HOME.ry),
+  x: HOME.p(HOME.garden, -24)[0], z: HOME.p(HOME.garden, -24)[1], ry: HOME.ry, C: Math.cos(HOME.ry), S: Math.sin(HOME.ry),
   p(u, v) { return [this.x + this.C * u + this.S * v, this.z - this.S * u + this.C * v]; },
   near(x, z, r) { const dx = x - this.x, dz = z - this.z, u = dx * this.C - dz * this.S, v = dx * this.S + dz * this.C; return Math.abs(u) < 9.5 + r && Math.abs(v) < 5.3 + r || Race.near(x, z, r); },
   spot(k) { return this.p(-7.6 + k % 4 * 2.7, -3.4 + (k / 4 | 0) * 3.4); },

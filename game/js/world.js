@@ -15,7 +15,7 @@ class Batch {
     const P = geo.attributes.position, Q = geo.attributes.normal, U = geo.attributes.uv, G = geo.attributes.color;
     const c = lin(color || '#ffffff'), off = o.p.length / 3;
     for (let k = 0; k < P.count; k++) {
-      v.fromBufferAttribute(P, k).applyMatrix4(M); o.p.push(v.x, v.y, v.z);
+      v.fromBufferAttribute(P, k).applyMatrix4(M); if (this.warp) this.warp(v); o.p.push(v.x, v.y, v.z);
       v.fromBufferAttribute(Q, k).applyMatrix3(N).normalize(); o.n.push(v.x, v.y, v.z);
       o.u.push(U ? U.getX(k) : 0, U ? U.getY(k) : 0);
       if (G) o.c.push(c.r * G.getX(k), c.g * G.getY(k), c.b * G.getZ(k)); else o.c.push(c.r, c.g, c.b);
@@ -112,8 +112,8 @@ const ROADS = [{ type: 'asphalt', w: 3.7, closed: true, pts: VIL.ring }, ...VIL.
 const BOUNDS = VIL.bounds;
 const POND = { x: -122, z: 216, r: 34 };
 const HOME = (() => { // двор игрока: дом со снимка на нижней улице. Внутри двор размечен как раньше: улица вдоль z = 0, дом в точке (-20, -24)
-  const [hx, hz, a, d] = PLAN.houses[458], nx = Math.sin(a), nz = Math.cos(a), ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s = Math.sin(ry), ox = hx - nx * d, oz = hz - nz * d;
-  return { on: false, ry, c, s, p: (x, z) => [ox + c * (x + 20) + s * z, oz - s * (x + 20) + c * z], at: (x, z, yaw = 0) => { const q = HOME.p(x, z); return { x: q[0], z: q[1], yaw: yaw + ry }; }, old: o => o && o.x > -35 && o.x < -1 && o.z > -38 && o.z < -3.9 }; })();
+  const [hx, hz, a, d] = PLAN.houses[458], nx = Math.sin(a), nz = Math.cos(a), ry = Math.atan2(-nx, -nz), c = Math.cos(ry), s = Math.sin(ry), BACK = 6, ox = hx - nx * (d - BACK), oz = hz - nz * (d - BACK); // дом отодвинут от дороги на 6 м
+  return { on: false, garden: 32, ry, c, s, p: (x, z) => [ox + c * (x + 20) + s * z, oz - s * (x + 20) + c * z], at: (x, z, yaw = 0) => { const q = HOME.p(x, z); return { x: q[0], z: q[1], yaw: yaw + ry }; }, old: o => o && o.x > -35 && o.x < -1 && o.z > -38 && o.z < -3.9 }; })();
 const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VIL.F.z, 34], [176 + VIL.B.x, -372 + VIL.B.z, 16], [-346 + VIL.R.x, -252 + VIL.R.z, 16]];
 /* места магазинов и СТО по разметке игрока. Внутри всё размечено по-старому (улица вдоль z = 0, лицом к -z), рамка переносит здание к улице от перекрёстка */
 const FR = (() => { const mk = (ox, nz, side) => { const ry = side * Math.PI / 2, c = 0, s = side, rx = -195 + (nz - 385) * .0325; return { ry, p: (x, z) => [rx + s * z, nz - s * (x - ox)], inv: (x, z) => [ox - (z - nz) / s, (x - rx) / s] }; }; return { groc: mk(48.9, 634, 1), wear: mk(76, 733.5, -1), tech: mk(214, 749, -1), sto: mk(246, 458, -1) }; })();
@@ -128,7 +128,8 @@ for (const r of ROADS) {
 // качество дорог по карте игрока: 1 ровная, 2 горка, 3 разбитая; номера точек оси, шаг 2,5 м
 ROADS.forEach(r => { r.q = new Uint8Array(r.line.length); });
 for (const [i, a, b, q] of [[0, 0, 524, 1], [0, 525, 827, 3], [0, 828, 1155, 1], [0, 1156, 9e3, 2], [1, 0, 9e3, 1], [2, 0, 153, 2], [2, 154, 9e3, 1], [3, 0, 9e3, 1], [4, 0, 134, 3], [8, 0, 9e3, 3], [9, 0, 9e3, 3], [10, 0, 9e3, 1], [14, 0, 197, 3], [15, 0, 9e3, 3], [17, 0, 417, 3], [18, 0, 9e3, 3], [19, 0, 9e3, 3], [20, 0, 85, 3], [20, 316, 9e3, 3], [21, 0, 9e3, 3], [25, 0, 67, 3], [28, 0, 9e3, 3], [29, 0, 9e3, 3], [30, 0, 9e3, 3]]) ROADS[i].q.fill(q, a, b + 1);
-VIL.settle(ROADS, PADS, POND);
+const OWN = [[-10.5, -20, 21, 17], [HOME.garden, -24, 11.5, 7.5]].map(([x, z, hw, hd]) => { const p = HOME.p(x, z); return { x: p[0], z: p[1], c: HOME.c, s: HOME.s, hw, hd }; }); // двор игрока со стоянкой и огород Петра
+VIL.settle(ROADS, PADS, POND, OWN);
 const FRIEND = (() => { const L = VIL.lots.find(l => l.id === 224), P = (u, v) => [L.x + L.tx * u + L.nx * v, L.z + L.tz * u + L.nz * v], g = P(1.6, L.f - 1.6); return { id: 224, x: g[0], z: g[1], P, home: P(0, 14), face: Math.atan2(L.nx, L.nz) }; })(); // дом подруги по разметке игрока
 DATA.people.push({ id: 'podruga', name: 'Подруга', girl: true, near: true, face: FRIEND.face, home: FRIEND.home, plan: [[8, FRIEND.x, FRIEND.z], [21.5, null]], lines: ['Привет! Я тебя по мотору узнала.', 'Прокатишь до магазина?', 'Заезжай вечером, чаю попьём.'] });
 function roadAt(x, z, rad = 2) { // ближайшая дорога: расстояние до осевой и сама дорога
@@ -156,8 +157,8 @@ const LOW = (() => { // на главной улице дорога идёт п�
 })();
 const PLOT = { x: HOME.p(-23.1, -20)[0], z: HOME.p(-23.1, -20)[1], y: null }; // ровная площадка под домом и сараем игрока
 function H(x, z) { const h = H0(x, z), px = x - PLOT.x, pz = z - PLOT.z;
-  if (px * px + pz * pz < 400) { const d = Math.hypot(Math.max(0, Math.abs(HOME.c * px - HOME.s * pz) - 8.2), Math.max(0, Math.abs(HOME.s * px + HOME.c * pz) - 8)); const u = HOME.c * px - HOME.s * pz - 23.1, v = HOME.s * px + HOME.c * pz - 20, du = Math.abs(u + 19.25); if (PLOT.y === null) PLOT.y = H0(...HOME.p(-25, -18)); const y = d < 5 ? lerp(PLOT.y, h, smooth(0, 5, d)) : h;
-    if (du < 5.4 && v < -4 && v > -15) { const k = (v + 15) / 11; return lerp(lerp(PLOT.y, H0(...HOME.p(u, -4)), lerp(k, k * k * (3 - 2 * k), .35)), y, smooth(2.7, 5.4, du)); } // пологий спуск от дороги во двор
+  if (px * px + pz * pz < 640) { const d = Math.hypot(Math.max(0, Math.abs(HOME.c * px - HOME.s * pz) - 8.2), Math.max(0, Math.abs(HOME.s * px + HOME.c * pz) - 8)); const u = HOME.c * px - HOME.s * pz - 23.1, v = HOME.s * px + HOME.c * pz - 20, du = Math.abs(u + 19.25); if (PLOT.y === null) PLOT.y = H0(...HOME.p(-25, -18)); const y = d < 5 ? lerp(PLOT.y, h, smooth(0, 5, d)) : h;
+    if (du < 5.4 && v < 1.5 && v > -15) { const k = (v + 15) / 16.5; return lerp(lerp(PLOT.y, H0(...HOME.p(u, 1.5)), lerp(k, k * k * (3 - 2 * k), .35)), y, smooth(2.7, 5.4, du)); } // пологий спуск от дороги во двор
     return y; }
   if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
 function H0(x, z) {
@@ -210,18 +211,20 @@ const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z
   const mid = x => { let b = 1e9, z = 0; for (const p of ROADS[0].line) if (Math.abs(p.z) < 60 && Math.abs(p.x - x) < b) { b = Math.abs(p.x - x); z = p.z; } return z; };
   const lane = (type, w, pts, flare) => DRIVES.push({ type, w, pts, flare: flare || 0 }), yard = (x0, x1, z0, z1) => DRIVES.push({ type: 'paved', box: [x0, x1, z0, z1] }), from = (x, s) => [x, mid(x) + s * 3.3];
   for (const [x, s] of LOTS) lane('gravel', 1.5, [from(x, s), [x, s * 16.2]], 3);
-  lane('gravel', 2.1, [HOME.p(-19.25, -3.3), HOME.p(-19.25, -15.2)], 1); lane('gravel', 3.1, [HOME.p(-25.2, -16.2), HOME.p(-13.2, -16.2)]); // двор игрока и сарай
+  lane('gravel', 2.1, [HOME.p(-19.25, 2.7), HOME.p(-19.25, -15.2)], 1); lane('gravel', 3.1, [HOME.p(-25.2, -16.2), HOME.p(-13.2, -16.2)]); // двор игрока и сарай
+  for (const l of VIL.lots) { const P = (u, v) => [l.x + l.tx * u + l.nx * v, l.z + l.tz * u + l.nz * v], b0 = 17.7 - l.d + l.r.w - .4; lane(l.drv, 1.5, [P(l.gate, b0), P(l.gate, l.f), P(l.gate, 17.7 + 3)], 1); DRIVES[DRIVES.length - 1].lot = true; } // свой заезд в каждый двор
   lane('paved', 2.6, [from(95, 1), [95, 9.2]], 1); yard(90.3, 99.7, 9, 18.7); // почта
   const fy = (F, x0, x1, z0, z1) => { const a = F.p(x0, z0), b = F.p(x1, z1); yard(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])); }, fl = (F, w, L) => lane('paved', w, L.map(q => F.p(...q)), 1);
   fl(FR.groc, 3, [[43, 3], [43, 6]]); fl(FR.groc, 2.6, [[55, 3], [55, 9.2]]); fy(FR.groc, 36.8, 52.4, 4.2, 19.3); fy(FR.groc, 48.5, 62, 9, 19.2); fl(FR.wear, 2.6, [[76, 3], [76, 9.4]]); fy(FR.wear, 70, 82, 9, 18.9); fl(FR.tech, 2.8, [[214, 3], [214, 9.8]]); fy(FR.tech, 206.5, 222, 9, 17.4); fl(FR.sto, 4.2, [[247, 3], [247, 8.6]]);
   lane('paved', 2.4, [[283, -8.6], [288.5, -4.5], [293.5, 1], [296, 5.8]], 1); lane('paved', 2.4, [[322, -18.6], [315, -11.5], [309, -3], [307, 5.8]], 1); // заправка: въезд и выезд
   const { F, R, B } = VIL, sh = (S, L) => L.map(p => [p[0] + S.x, p[1] + S.z]); lane('gravel', 2, sh(F, [[292, 191.5], [290.6, 196], [290, 201.3]])); lane('gravel', 1.6, sh(R, [[-346, -255], [-346, -248.8]])); lane('gravel', 1.6, sh(B, [[176, -375], [179, -371], [182, -366.8]])); CIVIC.lanes(lane); // ферма, лесник, пасека
   for (const d of DRIVES) { if (d.box) { d.bb = d.box; continue; }
-    const c = new THREE.CatmullRomCurve3(d.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); d.len = c.getLength(); d.line = c.getSpacedPoints(Math.ceil(d.len)); const X = d.line.map(p => p.x), Z = d.line.map(p => p.z); d.bb = [Math.min(...X) - d.w, Math.max(...X) + d.w, Math.min(...Z) - d.w, Math.max(...Z) + d.w]; }
+    const c = new THREE.CatmullRomCurve3(d.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), false, 'centripetal'); d.len = c.getLength(); d.line = c.getSpacedPoints(Math.ceil(d.len / (d.lot ? 1.6 : 1))); const X = d.line.map(p => p.x), Z = d.line.map(p => p.z); d.bb = [Math.min(...X) - d.w, Math.max(...X) + d.w, Math.min(...Z) - d.w, Math.max(...Z) + d.w]; }
 }
+const DG = new Map(); for (const d of DRIVES) for (let i = Math.floor((d.bb[0] - 9) / 24); i <= Math.floor((d.bb[1] + 9) / 24); i++) for (let j = Math.floor((d.bb[2] - 9) / 24); j <= Math.floor((d.bb[3] + 9) / 24); j++) { const k = i * 1e4 + j; DG.has(k) ? DG.get(k).push(d) : DG.set(k, [d]); } // заезды по клеткам 24 м
 function driveAt(x, z) { // насколько далеко край ближайшего заезда; меньше нуля - стоим на нём
   let e = 9, type = null;
-  for (const d of DRIVES) { const b = d.bb, o = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); if (o >= e) continue; let q = o;
+  for (const d of DG.get(Math.floor(x / 24) * 1e4 + Math.floor(z / 24)) || []) { const b = d.bb, o = Math.max(b[0] - x, x - b[1], b[2] - z, z - b[3]); if (o >= e) continue; let q = o;
     if (!d.box) { q = 1e9; const L = d.line; for (let i = 1; i < L.length; i++) { const a = L[i - 1], c = L[i], dx = c.x - a.x, dz = c.z - a.z, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / (dx * dx + dz * dz)); q = Math.min(q, Math.hypot(x - a.x - dx * t, z - a.z - dz * t)); } q -= d.w; }
     if (q < e) { e = q; type = d.type; } }
   return { edge: e, type };
@@ -302,14 +305,16 @@ function buildWorld(scene) {
   }
 
   // заезды: каждая поверхность одной сеткой
-  for (const type of ['gravel', 'paved']) {
+  const grassWay = () => { const t = canvasTex(256, 256, (g, w, h) => { g.fillStyle = '#7b7a4c'; g.fillRect(0, 0, w, h); speckle(g, w, h, 5200, ['rgba(84,92,46,.5)', 'rgba(142,136,88,.45)', 'rgba(98,108,56,.5)'], .6, 2.4, 6); for (const x of [.27, .73]) for (let y = 0; y < h; y += 3) { const q = Math.sin(y / h * Math.PI * 4) * 5; g.fillStyle = 'rgba(158,134,94,.5)'; g.fillRect(x * w - 17 + q, y, 34, 4); g.fillStyle = 'rgba(134,110,74,.45)'; g.fillRect(x * w - 9 + q, y, 18, 4); } speckle(g, w, h, 1600, ['rgba(92,116,50,.6)', 'rgba(140,122,84,.5)'], .6, 2, 9); }); t.wrapS = t.wrapT = THREE.RepeatWrapping; return t; };
+  const DC = {}; for (const d of DRIVES) { const k = d.type + '|' + (d.lot ? Math.floor(d.bb[0] / 220) + ',' + Math.floor(d.bb[2] / 220) : ''); (DC[k] || (DC[k] = [])).push(d); } // заезды домов кусками: далёкие не рисуются
+  for (const key in DC) { const type = key.split('|')[0];
     const p = [], u = [], id = [], y0 = type === 'paved' ? .055 : .045, put = (x, z, a, b) => { p.push(x, roadY(x, z) + y0, z); u.push(a, b); };
-    for (const d of DRIVES) { if (d.type !== type) continue; const v0 = p.length / 3;
+    for (const d of DC[key]) { const v0 = p.length / 3;
       if (d.box) { const [a, b, s, e] = d.box, n = Math.ceil((b - a) / 5), m = Math.ceil((e - s) / 5); for (let j = 0; j <= m; j++) for (let i = 0; i <= n; i++) { const x = lerp(a, b, i / n), z = lerp(s, e, j / m); put(x, z, x / 4, z / 4); if (i < n && j < m) { const k = v0 + j * (n + 1) + i; id.push(k, k + n + 1, k + 1, k + 1, k + n + 1, k + n + 2); } } continue; }
       const L = d.line, n = L.length, l = d.len / (n - 1); for (let k = 0; k < n; k++) { const a = L[Math.max(0, k - 1)], b = L[Math.min(n - 1, k + 1)], dx = b.x - a.x, dz = b.z - a.z, q = Math.hypot(dx, dz), w = d.w + (d.flare & 1 ? 1.9 * (1 - smooth(.4, 4.2, k * l)) : 0) + (d.flare & 2 ? 1.1 * smooth(4.5, 1.5, (n - 1 - k) * l) : 0);
         for (let s = 0; s <= 4; s++) { const o = (s / 4 - .5) * 2 * w, x = L[k].x - dz / q * o, z = L[k].z + dx / q * o; type === 'paved' ? put(x, z, x / 4, z / 4) : put(x, z, .5 + o / 3.2, k * l / 3.2); if (k < n - 1 && s < 4) { const v = v0 + k * 5 + s; id.push(v, v + 1, v + 5, v + 1, v + 6, v + 5); } } } }
     const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals();
-    const m = new THREE.Mesh(g, M['drive_' + type] = new THREE.MeshLambertMaterial({ map: TEX[type](), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 })); m.receiveShadow = true; scene.add(m);
+    const m = new THREE.Mesh(g, M['drive_' + type] = M['drive_' + type] || new THREE.MeshLambertMaterial({ map: type === 'grass' ? grassWay() : TEX[type](), polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -3 })); m.receiveShadow = true; scene.add(m);
   }
 
   const B = new Batch(), at = (x, z, ry = 0) => { if (MOVE) { [x, z] = MOVE.p(x, z); ry += MOVE.ry; } else if (HOME.on) { [x, z] = HOME.p(x, z); ry += HOME.ry; } return B.base.copy(mat4(x, H(x, z), z, 0, ry, 0)); };
@@ -376,7 +381,7 @@ function buildWorld(scene) {
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), cp.material); rug.rotation.x = -Math.PI / 2; set(rug, hx + .3, .115, hz + .3); rug.receiveShadow = true; scene.add(rug);
     for (const [a, b, c, e, g] of [[-11, -9.5, 11, -9.5, [9.5, 14]], [-11, -9.5, -11, -36], [11, -9.5, 11, -36]]) fence(hx + a, b, hx + c, e, '#a77b4e', g);
     // спуск во двор: белёные бордюры и столбы ворот
-    for (const s of [-1, 1]) { const X = -19.25 + s * 2.32; for (let z = -6.1, k = 0; z > -14.6; z -= .92, k++) { const a = H(...HOME.p(X, z + .4)), b = H(...HOME.p(X, z - .4)); at(X, z); B.box('plain', 0, (a + b) / 2 - H(...HOME.p(X, z)) + .07, 0, .17, .24, .82, k % 2 ? '#efece2' : '#d9d5c8', 0, 0, -Math.atan2(a - b, .8)); }
+    for (const s of [-1, 1]) { const X = -19.25 + s * 2.32; for (let z = -.6, k = 0; z > -14.6; z -= .92, k++) { const a = H(...HOME.p(X, z + .4)), b = H(...HOME.p(X, z - .4)); at(X, z); B.box('plain', 0, (a + b) / 2 - H(...HOME.p(X, z)) + .07, 0, .17, .24, .82, k % 2 ? '#efece2' : '#d9d5c8', 0, 0, -Math.atan2(a - b, .8)); }
       const G = -19.25 + s * 2.55; at(G, -9.5); B.box('plaster', 0, .8, 0, .36, 1.7, .36, '#f3efe4', 0, .3); B.box('plain', 0, 1.69, 0, .48, .09, .48, '#2f6fae'); addBoxCol(G - .2, G + .2, -9.7, -9.3); }
     // колодец под зелёной крышей у калитки, как на снимке
     at(-11.6, -12.6); B.cyl('plain', 0, .45, 0, .55, .55, .9, '#a9a59a', 16); B.cyl('plain', 0, .91, 0, .47, .47, .02, '#1b2a30', 16); for (const o of [-.62, .62]) B.box('plain', o, 1.15, 0, .09, 2.3, .09, '#7a5a3a'); B.cyl('plain', 0, 1.55, 0, .08, .08, 1.24, '#8d6a44', 8, 0, Math.PI / 2); B.add('wood', gable(1.9, .55, 1.6), mat4(0, 2.2, 0), '#2f7d5b'); { const q = HOME.p(-11.6, -12.6); colliders.push({ x: q[0], z: q[1], r: .6 }); W.well2 = q; }

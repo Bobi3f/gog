@@ -1,14 +1,30 @@
-// Звук. Моторы мотоциклов играет engine.js из записей игрока (записи не меняются), остальное синтезируется.
+// Звук. Мотор - гранулы из настоящей записи (запись не меняется), остальное синтезируется.
 const Sound = {
-  ctx: null, vol: 1, rpm: 0, load: 0, dist: 0, on: false,
-  async load_() { try { const r = await fetch('audio/engine.wav'); if (!r.ok) throw r.status; this.raw = await r.arrayBuffer(); } catch (e) { this.err = String(e); } },
+  ctx: null, vol: 1, rpm: 0, load: 0, dist: 0, on: false, next: 0, pos: 0, lastRpm: 0, count: 0, jumps: 0,
+  async load_() { try { const [a, b] = await Promise.all([fetch('audio/engine.wav').then(r => { if (!r.ok) throw r.status; return r.arrayBuffer(); }), fetch('audio/engine_map.json').then(r => r.json())]); this.raw = a; this.map = b; } catch (e) { this.err = String(e); } },
   unlock() { // вызывать прямо из касания: иначе iPhone не включит звук
-    if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.master = c.createGain(); this.master.gain.value = this.vol; const sh = c.createWaveShaper(), cv = new Float32Array(2049); for (let k = 0; k < 2049; k++) { const x = (k / 1024 - 1) * 4, a = Math.abs(x); cv[k] = Math.sign(x) * (a < .8 ? a : .8 + .19 * Math.tanh((a - .8) / .19)); } sh.curve = cv; const pre = c.createGain(); pre.gain.value = .25; this.master.connect(pre); pre.connect(sh); sh.connect(c.destination); // громкие места скругляются, а не хрипят
+    if (!this.ctx) { const C = window.AudioContext || window.webkitAudioContext; if (!C) return; const c = this.ctx = new C(); this.master = c.createGain(); this.master.gain.value = this.vol; this.master.connect(c.destination); this.eng = c.createGain(); this.eng.gain.value = 0; this.eng.connect(this.master);
       const n = c.createBuffer(1, c.sampleRate * 2, c.sampleRate), d = n.getChannelData(0); for (let k = 0; k < d.length; k++) d[k] = Math.random() * 2 - 1; this.noise = n; this.loopNoise(); this.decode(); }
     if (this.ctx.state !== 'running') this.ctx.resume().catch(() => {});
   },
   decode() { // WAV 16 бит разбираем сами: значения остаются как в файле
     if (this.buf || !this.raw || !this.ctx) return; const v = new DataView(this.raw); let p = 12, sr = 44100; while (p < v.byteLength - 8) { const id = v.getUint32(p), n = v.getUint32(p + 4, true); if (id === 0x666d7420) sr = v.getUint32(p + 12, true); if (id === 0x64617461) { p += 8; const N = Math.min(n, v.byteLength - p) >> 1, b = this.ctx.createBuffer(1, N, sr), d = b.getChannelData(0); for (let k = 0; k < N; k++) d[k] = v.getInt16(p + k * 2, true) / 32768; this.buf = b; this.data = d; break; } p += 8 + n + (n & 1); }
+    const N = 64, H = this.hann = new Float32Array(N); for (let k = 0; k < N; k++) H[k] = .5 - .5 * Math.cos(2 * Math.PI * k / (N - 1)); const r = this.map.frames.map(f => f[1]); this.rMax = [0, 1].map(l => Math.max(...this.map.frames.filter(f => f[2] === l).map(f => f[1])) * .95); this.rMin = [0, 1].map(l => Math.min(...this.map.frames.filter(f => f[2] === l).map(f => f[1])) * 1.05);
+  },
+  frame(t) { const F = this.map.frames, k = Math.round((t - F[0][0]) / .025); return F[clamp(k, 0, F.length - 1)]; },
+  choose(want, load) { // продолжаем запись подряд, пока обороты и нагрузка совпадают; иначе прыжок
+    const G = this.map.grain, F = this.map.frames, w = clamp(want, this.rMin[load], this.rMax[load]), nx = this.pos, f = this.frame(nx);
+    if (this.count && nx < F[F.length - 1][0] - G * 2.5 && Math.abs(f[1] - w) / w < .12 && f[2] === load) return nx;
+    const end = F[F.length - 1][0] - .35, best = F.filter(q => q[0] < end && q[2] === load).map(q => [Math.abs(q[1] - w) + (Math.abs(q[0] - nx) < .3 ? 60 : 0), q]).sort((a, b) => a[0] - b[0]).slice(0, 12), b = best[Math.random() * best.length | 0][1]; let t = b[0] + (Math.random() - .5) * .02; this.jumps++;
+    if (this.count) { // подгоняем фазу к концу прошлой гранулы, чтобы стык не был слышен
+      const d = this.data, sr = this.buf.sampleRate, a = nx * sr | 0, c = Math.max(700, t * sr | 0); let bs = -1e9, bo = 0; for (let o = -640; o <= 640; o += 8) { let s = 0, e = 1e-6; for (let k = 0; k < 1400; k += 10) { const q = d[c + o + k] || 0; s += (d[a + k] || 0) * q; e += q * q; } s /= Math.sqrt(e); if (s > bs) { bs = s; bo = o; } } t = (c + bo) / sr; }
+    return Math.max(0, t);
+  },
+  engine() { // планируем гранулы вперёд
+    const c = this.ctx; if (!c || c.state !== 'running') return; if (!this.buf) { this.decode(); return; }
+    const g = this.on || this.rpm > 500 ? 1 / (1 + (this.dist / (this.open ? 16 : 7)) ** 2) : 0; this.eng.gain.setTargetAtTime(g * (this.open ? 1.1 : .6), c.currentTime, .05); if (g < .004) { this.next = 0; this.count = 0; return; }
+    const G = this.map.grain; if (this.next < c.currentTime) this.next = c.currentTime + .03;
+    while (this.next < c.currentTime + .25) { const t = this.choose(this.rpm, this.load), rate = clamp(this.rpm / this.frame(t)[1], .5, 2.5), s = c.createBufferSource(), a = c.createGain(); s.buffer = this.buf; s.playbackRate.value = rate; a.gain.setValueAtTime(0, this.next); a.gain.setValueCurveAtTime(this.hann, this.next, G - .001); s.connect(a); a.connect(this.eng); s.start(this.next, t); s.stop(this.next + G); this.pos = t + G / 2 * rate; this.next += G / 2; this.count++; }
   },
   loopNoise() { const mk = (type, f, q) => { const s = this.ctx.createBufferSource(), b = this.ctx.createBiquadFilter(), g = this.ctx.createGain(); s.buffer = this.noise; s.loop = true; b.type = type; b.frequency.value = f; b.Q.value = q; g.gain.value = 0; s.connect(b); b.connect(g); g.connect(this.master); s.start(); return g; }; this.wind = mk('lowpass', 420, .4); this.rain = mk('highpass', 2400, .3); this.gravel = mk('bandpass', 900, .7); this.skid = mk('bandpass', 1150, 9); { const o = this.carO = this.ctx.createOscillator(), b = this.ctx.createBiquadFilter(), g = this.car = this.ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 60; b.type = 'lowpass'; b.frequency.value = 340; g.gain.value = 0; o.connect(b); b.connect(g); g.connect(this.master); o.start(); } },
   set(n, v) { if (this[n]) this[n].gain.setTargetAtTime(v, this.ctx.currentTime, .12); },

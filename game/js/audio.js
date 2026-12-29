@@ -32,6 +32,21 @@ const Sound = {
   tone(f0, f1, len, vol, type = 'sine', at = 0) { const c = this.ctx; if (!c || c.state !== 'running') return; const o = c.createOscillator(), g = c.createGain(), t = c.currentTime + at; o.type = type; o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + len); g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(vol, t + len * .15); g.gain.exponentialRampToValueAtTime(.0008, t + len); o.connect(g); g.connect(this.master); o.start(t); o.stop(t + len + .02); },
   hole(p, car) { this.tone(car ? 74 : 92, 38, .16, clamp(.25 + p * .4), 'triangle'); this.hit(car ? 240 : 420, .13, clamp(.3 + p * .5)); if (p > .5) this.hit(1900, .05, clamp(p * .3)); },
   step(s) { this.hit(s === 'grass' ? 700 : 1300, .09, s === 'grass' ? .1 : .13); }, chop() { this.hit(1500, .12, .7); this.tone(210, 90, .1, .4); }, kick() { this.hit(300, .22, .7); this.tone(80, 48, .2, .35, 'triangle'); }, click() { this.hit(3200, .04, .3, 'highpass'); }, clunk() { this.hit(900, .07, .5); this.tone(160, 80, .07, .25, 'square'); },
-  coin() { this.tone(1250, 1240, .18, .12); this.tone(1860, 1850, .28, .1, 'sine', .07); }, good() { [523, 659, 784].forEach((f, k) => this.tone(f, f, .3, .1, 'triangle', k * .1)); }, horn() { this.tone(392, 388, .45, .16, 'sawtooth'); }, crash(p) { this.hit(700, .35, clamp(p)); this.hit(3000, .2, clamp(p) * .4, 'highpass'); },
+  coin() { this.tone(1250, 1240, .18, .12); this.tone(1860, 1850, .28, .1, 'sine', .07); }, good() { [523, 659, 784].forEach((f, k) => this.tone(f, f, .3, .1, 'triangle', k * .1)); }, 
+  // гудки сделаны в коде, у каждого свой: f - ноты, buzz - дребезг мембраны (частота, глубина), nose - звонкость, wob - плавание ноты, up - как быстро набирает
+  HORN: {
+    izh: { f: [318], type: 'sawtooth', body: 760, nose: 2050, nq: 4, ng: .75, buzz: [53, .34], wob: [5.5, 2.2], from: .8, up: .05, v: .34 }, // низкий, хриплый
+    jawa: { f: [436, 549], type: 'sawtooth', body: 1300, nose: 2700, nq: 5, ng: .6, buzz: [0, 0], wob: [0, 0], from: .94, up: .018, v: .33 }, // чистый, в две ноты
+    minsk: { f: [612], type: 'square', body: 1500, nose: 3300, nq: 7, ng: .9, buzz: [31, .62], wob: [9, 9], from: .7, up: .07, v: .17 }, // тонкий, дребезжит
+    car: { f: [349, 415], type: 'sawtooth', body: 1100, nose: 2300, nq: 2, ng: .7, buzz: [0, 0], wob: [0, 0], from: .97, up: .012, v: .4 }, // громкий, густой
+  },
+  horn(kind = 'izh', len = 0, vol = 1) { // len = 0: гудит, пока не отпустят
+    const c = this.ctx; if (!c || c.state !== 'running') return null; const K = this.HORN[kind] || this.HORN.izh, t = c.currentTime, out = c.createGain(), mix = c.createGain(), lp = c.createBiquadFilter(), ns = c.createBiquadFilter(), ng = c.createGain(), O = [], osc = (type, f) => { const o = c.createOscillator(); o.type = type; o.frequency.value = f; O.push(o); return o; };
+    lp.type = 'lowpass'; lp.frequency.value = K.body; lp.Q.value = .8; ns.type = 'bandpass'; ns.frequency.value = K.nose; ns.Q.value = K.nq; ng.gain.value = K.ng * 2; mix.connect(lp); lp.connect(out); mix.connect(ns); ns.connect(ng); ng.connect(out); out.connect(this.master); mix.gain.value = 1 / Math.sqrt(K.f.length);
+    const wb = K.wob[0] ? c.createGain() : null; if (wb) { wb.gain.value = K.wob[1]; osc('sine', K.wob[0]).connect(wb); } for (const f of K.f) { const o = osc(K.type, f); o.frequency.setValueAtTime(f * K.from, t); o.frequency.exponentialRampToValueAtTime(f, t + K.up * 2.5); if (wb) wb.connect(o.frequency); o.connect(mix); }
+    if (K.buzz[0]) { const d = c.createGain(); d.gain.value = K.buzz[1] / Math.sqrt(K.f.length); osc('square', K.buzz[0]).connect(d); d.connect(mix.gain); }
+    out.gain.setValueAtTime(0, t); out.gain.linearRampToValueAtTime(K.v * vol, t + K.up); for (const o of O) o.start(t); let done = false; const stop = at => { if (done) return; done = true; const e = Math.max(at || 0, c.currentTime, t + .16); out.gain.setValueAtTime(K.v * vol, e); out.gain.linearRampToValueAtTime(0, e + .05); for (const o of O) o.stop(e + .07); O[0].onended = () => out.disconnect(); }; if (len) stop(t + len); return { stop, kind };
+  },
+  crash(p) { this.hit(700, .35, clamp(p)); this.hit(3000, .2, clamp(p) * .4, 'highpass'); },
   bird() { const b = 2300 + Math.random() * 1800, n = 2 + Math.random() * 4 | 0, v = .012 + Math.random() * .02; for (let k = 0; k < n; k++) this.tone(b, b * (.75 + Math.random() * .6), .09, v, 'sine', k * .13); }, cricket() { for (let k = 0; k < 4; k++) this.tone(4300, 4250, .03, .009, 'sine', k * .055); }
 };

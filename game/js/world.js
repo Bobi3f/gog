@@ -154,7 +154,9 @@ const LOW = (() => { // на главной улице дорога идёт п�
 })();
 const PLOT = { x: HOME.p(-23.1, -20)[0], z: HOME.p(-23.1, -20)[1], y: null }; // ровная площадка под домом и сараем игрока
 function H(x, z) { const h = H0(x, z), px = x - PLOT.x, pz = z - PLOT.z;
-  if (px * px + pz * pz < 400) { const d = Math.hypot(Math.max(0, Math.abs(HOME.c * px - HOME.s * pz) - 8.2), Math.max(0, Math.abs(HOME.s * px + HOME.c * pz) - 8)); if (d < 5) { if (PLOT.y === null) PLOT.y = H0(...HOME.p(-25, -18)); return lerp(PLOT.y, h, smooth(0, 5, d)); } }
+  if (px * px + pz * pz < 400) { const d = Math.hypot(Math.max(0, Math.abs(HOME.c * px - HOME.s * pz) - 8.2), Math.max(0, Math.abs(HOME.s * px + HOME.c * pz) - 8)); const u = HOME.c * px - HOME.s * pz - 23.1, v = HOME.s * px + HOME.c * pz - 20, du = Math.abs(u + 19.25); if (PLOT.y === null) PLOT.y = H0(...HOME.p(-25, -18)); const y = d < 5 ? lerp(PLOT.y, h, smooth(0, 5, d)) : h;
+    if (du < 5.4 && v < -4 && v > -15) { const k = (v + 15) / 11; return lerp(lerp(PLOT.y, H0(...HOME.p(u, -4)), lerp(k, k * k * (3 - 2 * k), .35)), y, smooth(2.7, 5.4, du)); } // пологий спуск от дороги во двор
+    return y; }
   if (z > 440 && z < 770 && x > -226 && x < -150) for (const f of FLATS) { const d = Math.hypot(Math.max(0, Math.abs(x - f[0]) - f[2]), Math.max(0, Math.abs(z - f[1]) - f[3])); if (d < 5) return lerp(f[4] === undefined ? f[4] = H0(f[0], f[1]) : f[4], h, smooth(0, 5, d)); } return h; }
 function H0(x, z) {
   let m = smooth(10, 170, Math.max(Math.abs(x) - 190, Math.abs(z) - 60)) * VIL.sample(VIL.hill, x, z);
@@ -205,7 +207,7 @@ const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z
   const mid = x => { let b = 1e9, z = 0; for (const p of ROADS[0].line) if (Math.abs(p.z) < 60 && Math.abs(p.x - x) < b) { b = Math.abs(p.x - x); z = p.z; } return z; };
   const lane = (type, w, pts, flare) => DRIVES.push({ type, w, pts, flare: flare || 0 }), yard = (x0, x1, z0, z1) => DRIVES.push({ type: 'paved', box: [x0, x1, z0, z1] }), from = (x, s) => [x, mid(x) + s * 3.3];
   for (const [x, s] of LOTS) lane('gravel', 1.5, [from(x, s), [x, s * 16.2]], 3);
-  lane('gravel', 1.5, [HOME.p(-19.25, -3.3), HOME.p(-19.25, -19.2)], 3); lane('gravel', 1.3, [HOME.p(-19.25, -15.5), HOME.p(-25.2, -15.5)]); // двор игрока и сарай
+  lane('gravel', 2.1, [HOME.p(-19.25, -3.3), HOME.p(-19.25, -15.2)], 1); lane('gravel', 3.1, [HOME.p(-25.2, -16.2), HOME.p(-13.2, -16.2)]); // двор игрока и сарай
   lane('paved', 2.6, [from(95, 1), [95, 9.2]], 1); yard(90.3, 99.7, 9, 18.7); // почта
   const fy = (F, x0, x1, z0, z1) => { const a = F.p(x0, z0), b = F.p(x1, z1); yard(Math.min(a[0], b[0]), Math.max(a[0], b[0]), Math.min(a[1], b[1]), Math.max(a[1], b[1])); }, fl = (F, w, L) => lane('paved', w, L.map(q => F.p(...q)), 1);
   fl(FR.groc, 3, [[43, 3], [43, 6]]); fl(FR.groc, 2.6, [[55, 3], [55, 9.2]]); fy(FR.groc, 36.8, 52.4, 4.2, 19.3); fy(FR.groc, 48.5, 62, 9, 19.2); fl(FR.wear, 2.6, [[76, 3], [76, 9.4]]); fy(FR.wear, 70, 82, 9, 18.9); fl(FR.tech, 2.8, [[214, 3], [214, 9.8]]); fy(FR.tech, 206.5, 222, 9, 17.4); fl(FR.sto, 4.2, [[247, 3], [247, 8.6]]);
@@ -271,7 +273,7 @@ function buildWorld(scene) {
   { M.shoulder = new THREE.MeshLambertMaterial({ map: TEX.shoulder(), alphaTest: .5, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3 });
     for (const r of ROADS) { if (r.type !== 'asphalt') continue; const n = r.line.length, S = 160; let L = 0; for (let s0 = 0; s0 < n - 1; s0 += S) { const p = [], u = [], id = [], e = Math.min(n - 1, s0 + S), ok = [];
       for (let k = s0; k <= e; k++) { const a = r.line[r.closed ? (k - 1 + n - 1) % (n - 1) : Math.max(0, k - 1)], b = r.line[r.closed ? (k + 1) % (n - 1) : Math.min(n - 1, k + 1)], q = r.line[k], dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1; if (k > s0) L += q.distanceTo(r.line[k - 1]);
-        for (const s of [-1, 1]) for (let i = 0; i <= 4; i++) { const o = s * (r.w + .05 + SHOULDER * i / 4), x = q.x - dz / l * o, z = q.z + dx / l * o, h = H(x, z), y = Math.max(roadY(x, z), h), t = roadAt(x, z); p.push(x, y + .05, z); u.push(i / 4, L / 5 + (s > 0 ? .4 : 0)); ok.push(!JOINTS.some(j => j.hard && Math.hypot(x - j.x, z - j.z) < j.R - .4) && driveAt(x, z).edge > .1 && y - h < .4 && (t.road === r || t.edge > .1)); } }
+        for (const s of [-1, 1]) for (let i = 0; i <= 4; i++) { const o = s * (r.w + .05 + SHOULDER * i / 4), x = q.x - dz / l * o, z = q.z + dx / l * o, h = H(x, z), y = Math.max(roadY(x, z), h), t = roadAt(x, z); p.push(x, y + .05, z); u.push(i / 4, L / 5 + (s > 0 ? .4 : 0)); ok.push(!JOINTS.some(j => j.hard && Math.hypot(x - j.x, z - j.z) < j.R - .4) && driveAt(x, z).edge > -.5 && y - h < .4 && (t.road === r || t.edge > .1)); } }
       for (let k = 0; k < e - s0; k++) for (const s of [0, 1]) for (let i = 0; i < 4; i++) { const v = k * 10 + s * 5 + i; if (!(ok[v] && ok[v + 1] && ok[v + 10] && ok[v + 11])) continue; s ? id.push(v, v + 1, v + 10, v + 1, v + 11, v + 10) : id.push(v, v + 10, v + 1, v + 1, v + 10, v + 11); }
       if (!id.length) continue; const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(u, 2)); g.setIndex(id); g.computeVertexNormals(); const m = new THREE.Mesh(g, M.shoulder); m.receiveShadow = true; scene.add(m); } }
     // на перекрёстках обочина повторяет закругления
@@ -364,6 +366,9 @@ function buildWorld(scene) {
     const cp = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.45), new THREE.MeshLambertMaterial({ map: TEX.carpet() })); set(cp, hx + 2.7, 1.65, hz - d / 2 + .13); scene.add(cp);
     const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), cp.material); rug.rotation.x = -Math.PI / 2; set(rug, hx + .3, .115, hz + .3); rug.receiveShadow = true; scene.add(rug);
     for (const [a, b, c, e, g] of [[-11, -9.5, 11, -9.5, [9.5, 14]], [-11, -9.5, -11, -36], [11, -9.5, 11, -36]]) fence(hx + a, b, hx + c, e, '#a77b4e', g);
+    // спуск во двор: белёные бордюры и столбы ворот
+    for (const s of [-1, 1]) { const X = -19.25 + s * 2.32; for (let z = -6.1, k = 0; z > -14.6; z -= .92, k++) { const a = H(...HOME.p(X, z + .4)), b = H(...HOME.p(X, z - .4)); at(X, z); B.box('plain', 0, (a + b) / 2 - H(...HOME.p(X, z)) + .07, 0, .17, .24, .82, k % 2 ? '#efece2' : '#d9d5c8', 0, 0, -Math.atan2(a - b, .8)); }
+      const G = -19.25 + s * 2.55; at(G, -9.5); B.box('plaster', 0, .8, 0, .36, 1.7, .36, '#f3efe4', 0, .3); B.box('plain', 0, 1.69, 0, .48, .09, .48, '#2f6fae'); addBoxCol(G - .2, G + .2, -9.7, -9.3); }
     // колодец под зелёной крышей у калитки, как на снимке
     at(-11.6, -12.6); B.cyl('plain', 0, .45, 0, .55, .55, .9, '#a9a59a', 16); B.cyl('plain', 0, .91, 0, .47, .47, .02, '#1b2a30', 16); for (const o of [-.62, .62]) B.box('plain', o, 1.15, 0, .09, 2.3, .09, '#7a5a3a'); B.cyl('plain', 0, 1.55, 0, .08, .08, 1.24, '#8d6a44', 8, 0, Math.PI / 2); B.add('wood', gable(1.9, .55, 1.6), mat4(0, 2.2, 0), '#2f7d5b'); { const q = HOME.p(-11.6, -12.6); colliders.push({ x: q[0], z: q[1], r: .6 }); W.well2 = q; }
     W.bed = HOME.p(hx + 2.4, hz - 2.2); W.home = HOME.p(hx, hz); W.spawn = HOME.p(hx + 1.2, hz - .3); }

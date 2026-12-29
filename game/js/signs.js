@@ -38,10 +38,11 @@ const Signs = {
   },
   build({ B, at, scene, colliders }) {
     const p = [], u = [], nn = [], id = [], put = this.put = []; const cell = n => { const i = this.N.indexOf(n), a = i % 5 / 5, b = 1 - (i / 5 | 0) / 4; return [a, b - .25, a + .2, b]; };
-    for (const [n, r, k0, d] of this.list()) {
+    const GAP = 45, rank = ['yield', 'kids', 'left', 'right', 'up', 'down', 'rough', 'main', 'fuel', 'fix', 'med', 'food', 's30', 's50'], steps = [0]; for (let k = 1; k <= 24; k++) steps.push(k, -k); // знаки стоят по одному: важные первыми, соседний не ближе 45 м, лишний не ставится
+    for (const [n, r, k0, d] of this.list().sort((a, b) => rank.indexOf(a[0]) - rank.indexOf(b[0]))) {
       const R = ROADS[r], L = R.line, N = L.length - 1; let ok = null;
-      for (const s of [0, 1, -1, 2, -2, 3, -3, 4, -4, 5, -5, 7, -7, 9, -9, 11, -11]) { let k = k0 + s; if (R.closed) k = (k % N + N) % N; if (k < 1 || k > N - 1) continue; const a = L[k - 1], b = L[k + 1], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l * d, dz = (b.z - a.z) / l * d, o = R.w + 1.5, x = L[k].x - dz * o, z = L[k].z + dx * o, e = { x, z }; pushOut(e, .5);
-        if (Math.hypot(e.x - x, e.z - z) > .01 || roadAt(x, z).edge < 1 || driveAt(x, z).edge < .7 || jointAt(x, z) || VIL.sample(VIL.deep, x, z) > .5 || put.some(q => Math.hypot(q.x - x, q.z - z) < 5)) continue; ok = { x, z, ry: Math.atan2(-dx, -dz), n, r, k, d }; break; }
+      for (const s of n === 'yield' ? steps.slice(0, 13) : steps) { let k = k0 + s; if (R.closed) k = (k % N + N) % N; if (k < 1 || k > N - 1) continue; const a = L[k - 1], b = L[k + 1], l = Math.hypot(b.x - a.x, b.z - a.z), dx = (b.x - a.x) / l * d, dz = (b.z - a.z) / l * d, o = R.w + 1.5, x = L[k].x - dz * o, z = L[k].z + dx * o, e = { x, z }; pushOut(e, .5);
+        if (Math.hypot(e.x - x, e.z - z) > .01 || roadAt(x, z).edge < 1 || driveAt(x, z).edge < .7 || jointAt(x, z) || VIL.sample(VIL.deep, x, z) > .5 || put.some(q => Math.hypot(q.x - x, q.z - z) < GAP)) continue; ok = { x, z, ry: Math.atan2(-dx, -dz), n, r, k, d }; break; }
       if (!ok) continue; put.push(ok); const { x, z, ry } = ok, y = H(x, z); at(x, z, ry); B.cyl('plain', 0, 1.25, -.03, .032, .032, 2.9, '#a3a8aa', 8); colliders.push({ x, z, r: .07 });
       const c = Math.cos(ry), s = Math.sin(ry), S = n === 'main' || this.shape[n] === 'bS' ? .4 : .45; for (const [q, f, o] of [[n, 1, .012], [this.shape[n] || 'b3', -1, -.004]]) { const t = cell(q), v = p.length / 3; for (const [a, b] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const X = a * S * f; p.push(x + X * c + o * s, y + 2.35 + b * S, z - X * s + o * c); nn.push(s * f, 0, c * f); u.push(a < 0 ? t[0] : t[2], b < 0 ? t[1] : t[3]); } id.push(v, v + 1, v + 2, v, v + 2, v + 3); }
     }

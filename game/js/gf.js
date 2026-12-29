@@ -115,6 +115,7 @@ const GF = {
     const G = this.G, f = this.f, S = this.S, e = G.me, d = Math.hypot(e.x - f.x, e.z - f.z); this.sp = 0;
     if (S.st === 'with') {
       if (G.drv) { const q = this.slot(), p = this.side(q), r = Math.hypot(p[0] - f.x, p[1] - f.z), sp = Math.abs(G.cv.v); this.hold = (this.hold || 0) + dt; if (r > 70) { S.st = 'wait'; this.speak(this.pick('left'), 4); G.save(); } else if (r > 1.3 && this.hold < 7) this.go(p[0], p[1], 4.6, dt); else if (sp < 2.5 && r < 25) this.sit(q); if (!this.seat && sp > 3 && r > 6) { if (this.hold > 2) this.say('far', 3, 9); this.go(p[0], p[1], 5, dt); } }
+      else if (Phone.selfie()) { const y = G.self.yaw, x = e.x + Math.cos(y) * .62 + Math.sin(y) * .12, z = e.z - Math.sin(y) * .62 + Math.cos(y) * .12; if (this.go(x, z, 4.5, dt) < .1) this.sp = 0; if (Math.hypot(x - f.x, z - f.z) < .3) this.face(y, dt); }
       else { this.hold = 0; const L = this.trail, l = L[L.length - 1]; if (!l || Math.hypot(l[0] - e.x, l[1] - e.z) > .8) L.push([e.x, e.z]); if (d > 45) { f.x = L.length > 5 ? L[L.length - 5][0] : e.x + 1.5; f.z = L.length > 5 ? L[L.length - 5][1] : e.z + 1.5; this.trail = L.slice(-4); } else if (d > 2.4) { while (L.length > 1 && Math.hypot(L[0][0] - f.x, L[0][1] - f.z) < .5) L.shift(); const q = L[0] || [e.x, e.z]; this.go(q[0], q[1], d > 9 ? 6 : d > 4 ? 4 : 2.2, dt); } else { while (L.length > 2) L.shift(); this.face(Math.atan2(-(e.x - f.x), -(e.z - f.z)), dt); } }
       if (this.seat) return;
     } else if (d < 9) this.face(Math.atan2(-(e.x - f.x), -(e.z - f.z)), dt);

@@ -50,7 +50,7 @@ function buildCar(scene, M3) {
   M.stack = face(512, 224, stackDraw(false), { emissive: new THREE.Color(1, 1, 1), emissiveMap: canvasTex(512, 224, stackDraw(true), false), emissiveIntensity: 0, roughness: .35 });
   M.knob = face(128, 128, (g, w) => { g.fillStyle = '#17181a'; g.fillRect(0, 0, w, w); g.strokeStyle = g.fillStyle = '#e8eae8'; g.lineWidth = 5; g.beginPath(); for (const x of [40, 64, 88]) { g.moveTo(x, 40); g.lineTo(x, 88); } g.moveTo(20, 64); g.lineTo(88, 64); g.moveTo(20, 64); g.lineTo(20, 40); g.stroke(); g.font = '600 20px ' + F; g.textAlign = 'center'; g.textBaseline = 'middle'; for (const [t, x, y] of [['R', 20, 26], ['1', 40, 26], ['3', 64, 26], ['5', 88, 26], ['2', 40, 103], ['4', 64, 103]]) g.fillText(t, x, y); });
   const cc = document.createElement('canvas'); cc.width = 1024; cc.height = 384; const ct = new THREE.CanvasTexture(cc); ct.encoding = THREE.sRGBEncoding; ct.anisotropy = 4; const cluM = new THREE.MeshBasicMaterial({ map: ct });
-  for (const k in M) M[k].userData.env = M[k].envMapIntensity; const dirtU = { value: 0 }; for (const k of ['paint', 'trim', 'chrome', 'rim', 'tyre', 'plate', 'steel', 'low', 'high', 'fog', 'turnL', 'turnR', 'tail', 'stop']) dirtFx(M[k], dirtU, .85);
+  for (const k in M) M[k].userData.env = M[k].envMapIntensity; const dirtU = { value: 0 }; for (const k of ['paint', 'trim', 'chrome', 'rim', 'tyre', 'plate', 'steel', 'low', 'high', 'fog', 'turnL', 'turnR', 'tail', 'stop']) dirtFx(M[k], dirtU, .95, 1.38, k === 'rim' ? .72 : 1);
   M.glass2 = M.glass.clone(); M.glass2.userData.env = M.glass.userData.env;
 
   const root = new THREE.Group(), body = new THREE.Group(), cab = new THREE.Group(), out = new THREE.Group(); root.rotation.order = 'YXZ'; root.add(body); body.add(out, cab); scene.add(root);

@@ -26,14 +26,25 @@ const PAINTS = { orange: ['Красно-оранжевый', '#cf1a08'], cherry:
 function izhMark(g, x, y, w, h, col) { // знак на баке, щитке и брызговике: наклонные штрихи с перемычками
   g.save(); g.translate(x, y); g.transform(1, 0, -.28, 1, 0, 0); g.fillStyle = col; const b = w * .115, X = k => -w / 2 + k * (w - b) / 4, y0 = -h / 2; for (let k = 0; k < 5; k++) g.fillRect(X(k), y0, b, h); g.beginPath(); g.moveTo(X(0) + b, h * .2); g.lineTo(X(1), -h * .34); g.lineTo(X(1), -h * .06); g.lineTo(X(0) + b, h * .48); g.fill(); g.fillRect(X(2), -h * .11, X(4) - X(2), h * .22); g.restore();
 }
-function dirtFx(mat, dirtU, top = 1.15) { mat.customProgramCacheKey = () => 'dirt' + top; mat.onBeforeCompile = o => { // грязь ложится снизу вверх пятнами
-    o.uniforms.uDirt = dirtU; o.vertexShader = o.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp=position;');
+const DIRTWET = { value: 0 }; // мокро ли сейчас: свежая грязь темнее и блестит
+function dirtFx(mat, dirtU, top = 1.15, zw = .71, k = 1) { mat.customProgramCacheKey = () => 'dirt' + [top, zw, k]; mat.onBeforeCompile = o => { // пыль сверху, брызги за колёсами, засохшая корка снизу
+    const F = v => v.toFixed(3); o.uniforms.uDirt = dirtU; o.uniforms.uDw = DIRTWET; o.vertexShader = o.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 vDp;varying vec3 vDn;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvDp=position;vDn=normal;');
     o.fragmentShader = o.fragmentShader.replace('#include <common>', `#include <common>
-varying vec3 vDp;uniform float uDirt;float dh(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+varying vec3 vDp;varying vec3 vDn;uniform float uDirt,uDw;float dh(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}
 float dn(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(dh(i),dh(i+vec3(1,0,0)),f.x),mix(dh(i+vec3(0,1,0)),dh(i+vec3(1,1,0)),f.x),f.y),mix(mix(dh(i+vec3(0,0,1)),dh(i+vec3(1,0,1)),f.x),mix(dh(i+vec3(0,1,1)),dh(i+vec3(1,1,1)),f.x),f.y),f.z);}
-float gDirt=0.;`).replace('#include <color_fragment>', `#include <color_fragment>
-if(uDirt>.01){float a=dn(vDp*8.),b=dn(vDp*31.),n=a*.6+b*.4,low=smoothstep(${top.toFixed(2)},.05,vDp.y);gDirt=smoothstep(1.-uDirt*1.0,1.2-uDirt*.85,n*.5+low*.62)*smoothstep(0.,.12,uDirt)*.94;diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.085,.055,.03),vec3(.27,.19,.11),b),gDirt);}`)
-      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,.96,gDirt);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gDirt;'); }; }
+float dq(vec3 p,float s){vec3 i=floor(p),f=fract(p)-.5;float a=dh(i+7.3),r=.12+.3*dh(i+51.7);vec3 c=(vec3(dh(i+3.1),dh(i+17.9),dh(i+29.3))-.5)*.5;return step(a,s)*smoothstep(r,r*.55,length(f-c));}
+float gDirt=0.,gH=0.;`).replace('#include <color_fragment>', `#include <color_fragment>
+if(uDirt>.01){vec3 p=vDp+40.;float u=uDirt*${F(k)},mu=smoothstep(.18,1.,u),low=smoothstep(${F(top)},.02,vDp.y),f1=dn(p*5.3),f2=dn(p*13.7+f1*2.),f3=dn(p*47.),n=f1*.5+f2*.33+f3*.17;
+vec2 w=vec2(min(abs(vDp.z-${F(zw + .2)}),abs(vDp.z+${F(zw - .2)}))*.85,(vDp.y-.3)*1.15);float sp=smoothstep(.85,.1,length(w)),st=dn(vec3(p.x*9.,p.y*34.-p.z*9.,p.z*6.));
+float dust=clamp(sqrt(u)*1.05*(.2+.62*low+.38*max(vDn.y,0.)+.25*sp)*(.45+.95*n),0.,.72);
+float g=low*.86+sp*.34+(n-.5)*1.5+(st-.5)*.22*(.4+sp),t0=mix(1.6,.36,sqrt(mu)),cake=smoothstep(t0,t0+.13,g),film=smoothstep(t0-.3,t0+.05,g)*.55;
+float dr=max(dq(p*vec3(30.,34.,22.),mu*(.08+.42*low+.5*sp)),dq(p*vec3(71.,78.,50.)+9.,mu*(.14+.4*low+.45*sp)));
+gH=(cake*(.55+.45*f2+.25*f3)+dr*.3*(1.-cake));vec3 dryC=mix(vec3(.19,.122,.066),vec3(.35,.25,.145),clamp(f2*.7+f3*.45-.1,0.,1.)),wetC=vec3(.115,.071,.037)*(.7+.6*f2);
+float wt=clamp(uDw*1.15,0.,1.)*(.55+.45*cake);vec3 mc=mix(dryC*mix(1.12,.8,smoothstep(t0,t0+.4,g)),wetC,wt);
+diffuseColor.rgb=mix(diffuseColor.rgb,mix(vec3(.4,.285,.165),wetC*1.3,wt),max(dust*(1.-uDw*.45),film));float m=max(cake*.97,dr*.9);diffuseColor.rgb=mix(diffuseColor.rgb,mc,m);gDirt=max(m,max(dust,film)*.8);}`)
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+if(gH>.001){vec3 sx=dFdx(-vViewPosition),sy=dFdy(-vViewPosition),ga=cross(sy,normal),gb=cross(normal,sx);float dt=dot(sx,ga);vec3 gr=sign(dt)*(dFdx(gH)*ga+dFdy(gH)*gb)*.004;gr/=max(abs(dt),1e-9);normal=normalize(normal-gr*min(1.,.55/max(length(gr),1e-4)));}`)
+      .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=mix(roughnessFactor,mix(.97,.42,uDw*step(.5,gDirt)),gDirt);').replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor*=1.-gDirt;'); }; }
 // раскраска: три проекции на одном холсте (правый бок, левый бок, верх), баллончик рисует прямо на нём
 class Art {
   constructor(a, b) { this.a = a; this.b = b; const c = this.c = document.createElement('canvas'); c.width = 512; c.height = 600; this.g = c.getContext('2d'); this.g.fillStyle = '#cf1a08'; this.g.fillRect(0, 0, 512, 600); const t = this.tex = new THREE.CanvasTexture(c); t.flipY = false; t.generateMipmaps = false; t.minFilter = THREE.LinearFilter; t.anisotropy = 1; }

@@ -252,10 +252,11 @@ function clutchDrive(o, dt, i, P) {
   return S / n * P.ratio * .9 / P.R * P.dir;
 }
 class MotoSim {
-  constructor(D) { this.D = D; Object.assign(this, { x: 0, z: 0, yaw: 0, v: 0, lean: 0, steer: 0, gear: 0, rpm: 0, on: false, temp: 0, fuel: 2.5, odo: 0, plugs: 1, chain: 1, tyres: 1, carb: 1, piston: 1, need: 0, oil: .1, spin: 0, dryT: 0, lock: 0, throttle: 0, acc: 0, sidecar: true, kicks: 0, slip: 0, clutch: 1, ped: 0, wrpm: 0 }); }
+  constructor(D) { this.D = D; Object.assign(this, { x: 0, z: 0, yaw: 0, v: 0, lean: 0, steer: 0, gear: 0, rpm: 0, on: false, temp: 0, fuel: 2.5, odo: 0, plugs: 1, chain: 1, tyres: 1, carb: 1, piston: 1, need: 0, oil: .1, spin: 0, dryT: 0, lock: 0, throttle: 0, acc: 0, sidecar: true, kicks: 0, slip: 0, clutch: 1, ped: 0, wrpm: 0, tail: 0, ff: 0 }); }
+  road(type, wet, slope) { const P = this.D.ph; return { grip: P.gr[type] * (1 - P.wetK[type] * wet), drag: { asphalt: 0, dirt: .022 + .012 * wet, grass: .075 + .02 * wet }[type], slope, wet }; } // дорога под этим мотоциклом
   get ratio() { return this.fuel > .02 ? this.oil / this.fuel : this.D.oil.norm; }
   get rich() { const o = this.D.oil; return clamp((this.ratio - o.rich) / (o.black - o.rich)); } // 0 норма, 1 дымит чёрным
-  torque(r) { const D = this.D, T = D.peakTorque * (this.kP || 1); if (r < 900) return T * .3; if (r < 4800) return T * (.42 + .58 * smooth(1000, 4800, r)); return T * (1 - .11 * clamp((r - 4800) / 1200)) * (1 - smooth(D.redline, D.redline + 420, r)); }
+  torque(r) { const D = this.D, T = D.peakTorque * (this.kP || 1), [lo, pk, dn] = D.ph.tq; if (r < 900) return T * lo * .75; if (r < pk) return T * (lo + (1 - lo) * smooth(900, pk, r)); return T * (1 - dn * clamp((r - pk) / (D.redline - pk))) * (1 - smooth(D.redline, D.redline + 420, r)); }
   get broken() { for (const k in this.D.dead) if (this[k] <= .03) return k; return null; }
   kick(rnd = Math.random) { // число попыток каждый раз случайное: зависит от тепла, износа и масла
     if (this.on) return 'on'; if (this.gear && !(this.ped > .6)) return 'gear'; this.stalled = false; if (this.fuel <= 0) return 'fuel'; if (this.broken) { this.rpm = 550; return 'broken'; }
@@ -265,31 +266,35 @@ class MotoSim {
   }
   shift(d) { const g = clamp(this.gear + d, 0, 4); if (g === this.gear) return false; this.gear = g; this.clutch = 0; return true; }
   step(dt, i, surf) { // i: throttle, brake, hand, steer(-1..1, влево плюс); surf: grip, drag
-    const D = this.D, S = this.sidecar ? D.sidecar : D.solo, G = 9.81, R = D.wheelR, carb = Math.min(1, this.carb / .4), tyre = .78 + .22 * Math.min(1, this.tyres / .35); surf = Object.assign({}, surf, { grip: surf.grip * tyre });
+    const D = this.D, Q = D.ph, S = this.sidecar ? D.sidecar : D.solo, G = 9.81, R = D.wheelR, carb = Math.min(1, this.carb / .4), tyre = .78 + .22 * Math.min(1, this.tyres / .35); surf = Object.assign({}, surf, { grip: surf.grip * tyre });
     this.brk = Math.max(i.brake || 0, i.hand ? .8 : 0); this.foot = i.brake || 0; this.throttle += clamp(i.throttle - this.throttle, -6 * dt, 3.2 * dt); let th = this.on ? this.throttle : 0;
     if (i.auto && this.on) { if (i.throttle > .05 && this.gear === 0) this.shift(1); const wr = r => Math.abs(this.v) / R * D.gears[r] * 9.549; if (this.gear && this.clutch > .95) { if (this.gear < 4 && wr(this.gear) > 4300 + 1500 * this.throttle) this.shift(1); else if (this.gear > 1 && wr(this.gear) < 2050 + 900 * this.throttle && wr(this.gear - 1) < 5300) this.shift(-1); } }
     this.clutch = Math.min(1, this.clutch + dt * 3.6);
     const ratio = D.gears[this.gear], wheelRpm = (this.v + this.spin) / R * ratio * 9.549, rich = this.rich, lean = this.ratio < D.oil.lean; let F = 0;
-    if (i.full) { const q = (this.plugs < .15 ? .6 : 1) * (.7 + .3 * carb) * (1 - .25 * rich) * (lean ? .82 : 1) * (this.piston < .15 ? .8 : 1); F = clutchDrive(this, dt, i, { ratio: this.chain > 0 ? ratio : 0, R, dir: 1, th, idle: D.idleRpm, red: D.redline - 100, T: r => this.torque(r) * q, fr: r => 8 + r * .0022, gov: 30, cap: 115, J: .06, stall: 800, hold: D.idleRpm }) * (this.chain < .15 ? .85 : 1); this.clutch = 1 - this.ped; this.temp = this.on ? Math.min(1, this.temp + dt / 70) : Math.max(0, this.temp - dt / 500); }
+    if (i.full) { const q = (this.plugs < .15 ? .6 : 1) * (.7 + .3 * carb) * (1 - .25 * rich) * (lean ? .82 : 1) * (this.piston < .15 ? .8 : 1); F = clutchDrive(this, dt, i, { ratio: this.chain > 0 ? ratio : 0, R, dir: 1, th, idle: D.idleRpm, red: D.redline - 100, T: r => this.torque(r) * q, fr: r => (8 + r * .0022) * Q.eb, gov: D.peakTorque * .46, cap: D.peakTorque * 1.75, J: Q.fly, stall: 800, hold: D.idleRpm }) * (this.chain < .15 ? .85 : 1); this.clutch = 1 - this.ped; this.temp = this.on ? Math.min(1, this.temp + dt / 70) : Math.max(0, this.temp - dt / 500); }
     else if (this.on) { this.ped = 0;
       const free = D.idleRpm + th * (D.redline - 400 - D.idleRpm);
       if (!this.gear || this.clutch < .35) this.rpm += (free - this.rpm) * Math.min(1, dt * (free > this.rpm ? 5.5 : 2.6));
       else { const launch = D.idleRpm + th * 1700, tgt = Math.max(wheelRpm, wheelRpm < launch && (th > .04 || this.v < 3) ? launch : 0); this.rpm += (tgt - this.rpm) * Math.min(1, dt * 13);
-        const eng = this.torque(this.rpm) * th * (this.plugs < .15 ? .6 : 1) * (.7 + .3 * carb) * (1 - .25 * rich) * (lean ? .82 : 1) * (this.piston < .15 ? .8 : 1) - (th < .05 && wheelRpm > D.idleRpm ? 9 + this.rpm * .0022 : 0); F = this.chain <= 0 ? 0 : eng * ratio * .9 / R * this.clutch * (this.chain < .15 ? .85 : 1); if (th < .05 && this.gear === 1 && this.v < 1.2 && !i.brake && this.chain > 0) F += 60; }
+        const eng = this.torque(this.rpm) * th * (this.plugs < .15 ? .6 : 1) * (.7 + .3 * carb) * (1 - .25 * rich) * (lean ? .82 : 1) * (this.piston < .15 ? .8 : 1) - (th < .05 && wheelRpm > D.idleRpm ? (9 + this.rpm * .0022) * Q.eb : 0); F = this.chain <= 0 ? 0 : eng * ratio * .9 / R * this.clutch * (this.chain < .15 ? .85 : 1); if (th < .05 && this.gear === 1 && this.v < 1.2 && !i.brake && this.chain > 0) F += 60; }
       this.temp = Math.min(1, this.temp + dt / 70);
     } else { this.rpm = Math.max(0, this.rpm - 2600 * dt); this.temp = Math.max(0, this.temp - dt / 500); }
-    const grip = surf.grip, maxF = S.mass * G * grip * S.drive * (this.spin > .5 ? .86 : 1); this.slip = Math.max(0, F / maxF - 1); // ведёт только заднее колесо: лишняя тяга уходит в пробуксовку
-    if (F > maxF) { if (!i.asc) this.spin = Math.min(16, this.spin + Math.min(34, (F - maxF) / 26) * dt); F = maxF; } else this.spin = Math.max(0, this.spin - (this.gear && th > .1 ? 9 : 22) * dt); F = Math.max(F, -maxF); this.lock = i.hand && Math.abs(this.v) > 1.5 ? 1 : !i.abs && (i.brake || 0) > .85 && this.v > 4 && (grip < .8 || this.acc < -7.4 * grip) ? .7 : 0;
+    const grip = surf.grip, maxF = S.mass * G * grip * S.drive * (this.spin > .5 ? .86 : 1), wet = surf.wet || 0, slick = wet > .08; this.slip = slick ? Math.max(0, F / maxF - 1) : 0; // ведёт только заднее колесо: лишняя тяга уходит в пробуксовку
+    // буксует только на мокром; на сухом шина держит
+    if (slick) F = this.ff += (F - this.ff) * Math.min(1, dt * 12); else this.ff = F; // цепь и покрышка сглаживают рывки
+    if (slick && (F > maxF || this.spin > 0)) { this.spin = clamp(this.spin + clamp((F - maxF) / S.mass * 6, -22, 16) * dt, 0, (i.asc ? 7 : 14) * Math.min(1, wet * 2)); if (this.spin > 0) F = maxF; } else this.spin = Math.max(0, this.spin - 30 * dt); if (F > maxF) F = maxF; F = Math.max(F, -maxF); this.lock = i.hand && Math.abs(this.v) > 1.5 ? 1 : slick && !i.abs && (i.brake || 0) > .85 && this.v > 4 && (grip < .8 || this.acc < -7.4 * grip) ? .7 : 0;
     const sg = Math.sign(this.v), res = (.5 * 1.2 * S.cda * this.v * this.v + S.mass * G * (.014 + surf.drag)) * sg + S.mass * G * (surf.slope || 0);
-    let a = (F - res) / S.mass; const br = Math.min(8.2 * grip, (i.brake || 0) * 7.6 + (i.hand ? 3.5 : 0)) * (this.kB || 1); const v0 = this.v;
+    let a = (F - res) / S.mass; const br = Math.min(8.6 * grip, (i.brake || 0) * Q.br + (i.hand ? 3.5 : 0)) * (this.kB || 1); const v0 = this.v;
     if (Math.abs(this.v) < .25 && Math.abs(F) < S.mass * G * .02 && Math.abs(surf.slope || 0) < .09) this.v = 0; else { this.v += a * dt; this.v -= Math.sign(this.v) * Math.min(Math.abs(this.v), br * dt); }
     if (i.back && v0 < .5) this.v = Math.max(-1.25, v0 - 2.2 * dt); else if (this.v < 0) this.v = Math.min(0, this.v + 3 * dt); // откат ногами
     this.v = Math.max(this.v, -1.5); this.acc += ((this.v - v0) / Math.max(dt, 1e-4) - this.acc) * Math.min(1, dt * 8);
     // поворот: руль задаёт кривизну, на скорости её ограничивает сцепление
-    this.steer += (i.steer - this.steer) * Math.min(1, dt * 7); const lat = S.lat * grip, kMax = Math.min(Math.tan(.62) / D.wheelbase, lat / Math.max(1, this.v * this.v)), k = this.steer * kMax;
+    this.steer += (i.steer - this.steer) * Math.min(1, dt * Q.st / (this.sidecar ? 1.25 : 1) / (1 + Math.abs(this.v) * Q.gyro)); const lat = S.lat * grip, kMax = Math.min(Math.tan(.62) / D.wheelbase, lat / Math.max(1, this.v * this.v)), k = this.steer * kMax;
     let w = this.v * k; if (this.sidecar && Math.abs(this.v) > .5) w -= clamp(this.acc, -8, 5) * .016; // коляска справа: газ тянет вправо, тормоз влево
-    if (this.spin > 1 && !i.esp) w += Math.sin(this.odo * 900 + this.spin) * Math.min(.22, this.spin * .025); this.curv = k; this.yaw += w * dt; this.lean += ((this.sidecar ? -.035 * clamp(this.v * w / 5, -1, 1) : Math.atan(this.v * w / G)) - this.lean) * Math.min(1, dt * 5);
-    const fx = -Math.sin(this.yaw), fz = -Math.cos(this.yaw); this.x += fx * this.v * dt; this.z += fz * this.v * dt;
+    // занос: заднее колесо уходит вбок, мотоцикл едет чуть боком, сбросил газ - выровнялся
+    { const sl = smooth(.8, 6, this.spin) * smooth(1, 5, Math.abs(this.v)); this.tph = (this.tph || 0) + dt * (this.sidecar ? 3.2 : 4.6); const t = sl * 1.9 * Q.tail * (this.sidecar ? .75 : 1) * (i.esp ? .6 : 1) * clamp(this.steer * .9 + Math.sin(this.tph) * .42, -1, 1), o = this.tail; this.tail = Math.abs(t) + Math.abs(o) < .001 ? 0 : o + (t - o) * Math.min(1, dt * (Math.abs(t) > Math.abs(o) ? 3 : 4.5)); this.yaw += this.tail - o; if (sl) this.v -= Math.sign(this.v) * Math.abs(this.tail) * 1.6 * dt; }
+    this.curv = k; this.yaw += w * dt; this.lean += ((this.sidecar ? -.035 * clamp(this.v * w / 5, -1, 1) : Math.atan(this.v * w / G) - this.tail * .35) - this.lean) * Math.min(1, dt * (this.sidecar ? 5 : Q.ln));
+    const fx = -Math.sin(this.yaw - this.tail), fz = -Math.cos(this.yaw - this.tail); this.x += fx * this.v * dt; this.z += fz * this.v * dt;
     const km = Math.abs(this.v) * dt / 1000; this.odo += km; this.tyres = Math.max(0, this.tyres - (km + (this.spin + this.lock * Math.abs(this.v)) * dt / 1000 * 2) / D.wear.tyres); if (this.chain > 0 && (this.chain -= km / D.wear.chain) <= 0) { this.chain = 0; return 'chain'; } if (this.on) { const f0 = this.fuel, ra = this.ratio; this.fuel -= (km * D.litresPer100 / 100) * (.45 + .75 * th) * (this.sidecar ? 1.2 : 1) * (1.4 - .4 * carb) + dt * .00025; this.oil = Math.max(0, this.oil - (f0 - this.fuel) * ra); this.plugs = Math.max(0, this.plugs - km / D.wear.plugs * (1 + 5 * rich)); this.dryT = lean && th > .6 ? this.dryT + dt : Math.max(0, this.dryT - dt * 2); if (this.dryT > 25) { this.dryT = 0; this.piston = 0; this.on = false; return 'seize'; } this.piston = Math.max(0, this.piston - km / D.wear.piston * (lean ? 6 : 1)); if (this.broken) { this.on = false; return 'dead'; } this.carb = Math.max(0, this.carb - km / D.wear.carb); if (this.fuel <= 0) { this.fuel = 0; this.on = false; return 'dry'; } }
     if (this.ev) { const e = this.ev; this.ev = null; return e; }
   }

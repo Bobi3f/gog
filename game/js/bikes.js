@@ -1,7 +1,11 @@
 // Три мотоцикла: ИЖ, Ява и «Минск». Рабочий тот, рядом с которым игрок; остальные стоят со своим состоянием.
 const BIKES = [{ name: 'ИЖ', let: 'ИЖ', map: 'ИЖ', col: '#8e1420', sit: 'Сесть' }, { name: 'Ява 350', let: 'Я', map: 'Ява', col: '#d1202b', sit: 'Сесть на Яву' }, { name: '«Минск»', let: 'М', map: 'Минск', col: '#e0452c', sit: 'Сесть на «Минск»' }];
-DATA.minsk = Object.assign({}, DATA.moto, { name: '«Минск»', idleRpm: 1300, redline: 6200, gears: [0, 21.5, 13.4, 9.1, 7.1], solo: { mass: 192, cda: .52, lat: 8.3, drive: .82 }, sidecar: { mass: 192, cda: .52, lat: 8.3, drive: .82 }, peakTorque: 19 });
-DATA.jawa = Object.assign({}, DATA.moto, { name: 'Ява 350', idleRpm: 1950, redline: 6000, gears: [0, 15.2, 9.3, 6.4, 4.72], solo: { mass: 300, cda: .575, lat: 8.1, drive: .82 }, sidecar: { mass: 300, cda: .575, lat: 8.1, drive: .82 }, peakTorque: 62 });
+DATA.minsk = Object.assign({}, DATA.moto, { name: '«Минск»', idleRpm: 1300, redline: 6200, gears: [0, 21.5, 13.4, 9.1, 7.1], solo: { mass: 192, cda: .52, lat: 8.3, drive: .82 }, sidecar: { mass: 192, cda: .52, lat: 8.3, drive: .82 }, peakTorque: 19, wheelbase: 1.23,
+  ph: { tq: [.36, 5000, .1], fly: .03, st: 9.5, gyro: .008, ln: 8.5, br: 6, eb: .4, tail: .24, sus: 1.35, gr: { asphalt: .93, dirt: .86, grass: .66 }, wetK: { asphalt: .27, dirt: .36, grass: .38 },
+    about: 'Лёгкий и юркий: сразу ложится в поворот, хорош на грунтовке и траве. На низах слабый, крути мотор.' } });
+DATA.jawa = Object.assign({}, DATA.moto, { name: 'Ява 350', idleRpm: 1950, redline: 6000, gears: [0, 15.2, 9.3, 6.4, 4.72], solo: { mass: 300, cda: .575, lat: 8.1, drive: .82 }, sidecar: { mass: 300, cda: .575, lat: 8.1, drive: .82 }, peakTorque: 62, wheelbase: 1.33,
+  ph: { tq: [.42, 4900, .06], fly: .05, st: 7.4, gyro: .013, ln: 6.4, br: 8.4, eb: .85, tail: .3, sus: 1.05, gr: { asphalt: 1.04, dirt: .75, grass: .5 }, wetK: { asphalt: .27, dirt: .46, grass: .5 },
+    about: 'Резвая: оживает на высоких оборотах, цепкая на асфальте, тормозит лучше всех. На мокром виляет сильнее всех.' } });
 PAINTS.jawa = ['Красный', '#a90d14']; PAINTS.minsk = ['Алый', '#c4101a'];
 const NOSIDE = () => ({ on: false, locks: 0, off: false, none: true, x: 5e3, z: 5e3, yaw: 0 }), BIKEKEYS = ['off', 'art', 'paint', 'kit', 'dirt', 'light', 'sig', 'fix', 'side', 'artKey', 'warn', 'dwarn'];
 Object.assign(Life, {

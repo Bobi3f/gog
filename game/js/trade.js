@@ -1,20 +1,13 @@
 // Покупки с корзиной, техника, киоск, ремонт и тюнинг на СТО, канистра
 Object.assign(Life, {
-  cart: {},
   inBox(b, F) { const e = this.pos(), q = F.inv(e.x, e.z); return Math.abs(q[0] - b[0]) < b[2] && Math.abs(q[1] - b[1]) < b[3]; },
   inGroc() { return this.inBox(this.w.groc.box, FR.groc); },
   inTech() { return this.inBox(this.w.tech.box, FR.tech); },
-  cartN() { return Object.values(this.cart).reduce((a, b) => a + b, 0); },
-  cartSum() { return Math.round(Object.entries(this.cart).reduce((a, [k, n]) => a + DATA.items[k].price * n, 0) * 100) / 100; },
-  shopTick() { Shops.lod(this.cam.position); if (this.cartN() && !this.inGroc()) { this.cart = {}; UI.toast('Неоплаченное осталось в магазине'); } },
-  shopSpots(a, h) { const w = this.w, S = DATA.shop, op = h >= S.open && h < S.close, no = `Закрыто до ${S.open}:00`, n = this.cartN(), go = (p, sec) => () => { if (op) { UI.sec = sec; UI.show(p); } };
-    if (this.inGroc()) { a(w.shop[0], w.shop[1], 1.9, op ? n ? `Оплатить, ${num(this.cartSum(), 2)} ₴` : 'Касса' : no, go('shop')); if (op) for (const k in w.groc.sec) a(w.groc.sec[k][0], w.groc.sec[k][1], 1.75, S.sec[k].name, go('shop', k)); } else a(...FR.groc.p(55, 18.6), 2.2, op ? 'Магазин: заходи внутрь' : no, () => {});
+  shopTick() { Shops.lod(this.cam.position); Grab.tick(); },
+  shopSpots(a, h) { const w = this.w, S = DATA.shop, op = h >= S.open && h < S.close, no = `Закрыто до ${S.open}:00`, go = (p, sec) => () => { if (op) { UI.sec = sec; UI.show(p); } };
+    if (this.inGroc()) { Grab.spots(a, 'groc'); } else a(...FR.groc.p(55, 18.6), 2.2, op ? 'Магазин: заходи внутрь' : no, () => {});
     a(w.tech.at[0], w.tech.at[1], 1.9, op ? 'Купить запчасти' : no, go('tech')); if (op && this.inTech()) a(w.tech.show[0], w.tech.show[1], 2, 'Мотоциклы на выставке', () => UI.say('Игорь', 'Это образцы, их не продаю. Зато запчасти есть на любой вкус.'));
     a(w.sto.at[0], w.sto.at[1], 2.3, h >= DATA.sto.open && h < DATA.sto.close ? 'СТО: ремонт и тюнинг' : `СТО закрыто до ${DATA.sto.open}:00`, () => { if (h >= DATA.sto.open && h < DATA.sto.close) UI.show('sto'); }); a(w.kiosk[0], w.kiosk[1], 1.6, 'Киоск', () => UI.show('kiosk')); },
-  shopAct(a, x) { const t = DATA.items[x], C = this.cart;
-    if (a === 'put') { if (this.cartN() >= 30) return UI.toast('Корзина полная'); C[x] = (C[x] || 0) + 1; Sound.hit(900, .05, .25, 'bandpass'); return; }
-    if (a === 'unput') { if (C[x] && !--C[x]) delete C[x]; Sound.hit(600, .05, .2, 'bandpass'); return; }
-    if (a === 'pay') { const s = this.cartSum(); if (!s) return; if (this.money < s) return UI.toast('Не хватает денег. Убери что-нибудь из корзины'); this.money = Math.round((this.money - s) * 100) / 100; for (const k in C) this.bag[k] = (this.bag[k] || 0) + C[k] * (DATA.items[k].pack || 1); this.cart = {}; Sound.coin(); UI.toast('Оплачено, всё в сумке'); UI.say('Оля', 'Приходи ещё!'); this.save(); } },
   /* СТО */
   atSto(v) { const c = this.w.sto.c; return Math.hypot(v.x - c[0], v.z - c[1]) < 15; },
   stoCost(k) { const r = DATA.repairs[k], v = this.moto[k]; return v > .95 ? 0 : Math.round(DATA.items[r.item].price * DATA.sto.part + DATA.sto.work); },
@@ -29,9 +22,7 @@ Object.assign(Life, {
     const c = this.car, m = this.moto, dc = this.inCar ? 0 : this.dCar(), dm = this.riding ? 0 : Math.hypot(m.x - this.me.x, m.z - this.me.z), car = this.inCar || !this.riding && dc - 1 < dm, v = car ? c : m, d = car ? dc : dm, tank = car ? c.D.tank : DATA.fuel.tank; if (!this.bag.can) return; if (d > 4.5) return UI.toast('Подойди к мотоциклу или машине'); if (v.on) return UI.toast('Сначала заглуши мотор'); if (!car && this.off.tank) return UI.toast('Сначала поставь бак'); if (tank - v.fuel < 1) return UI.toast('Бак и так полный'); const L = Math.min(5, tank - v.fuel); v.fuel += L; if (!car) v.oil += L * DATA.oil.norm; this.bag.can--; Sound.hit(700, .9, .25); UI.toast(`${car ? c.D.name : this.bname()}: залито ${num(L, 1)} л`); this.save(); }
 });
 Object.assign(UI, {
-  goods(G, L, cart) { return L.map(k => { const t = DATA.items[k], n = G.cart[k] || 0, d = (t.note ? t.pack ? 'Литр, мешать с бензином' : t.note : t.part ? 'Для мотоцикла' : (t.tool || eff(t))).replace(/\.$/, '') + (G.bag[k] ? `. В сумке ${G.bag[k]}` : ''); return this.row(`<i class="dot" style="background:${t.c || '#8b8576'}"></i>${t.name}`, d, cart ? `<div class="seg cnt">${n ? this.btn('−', 'unput:' + k) + `<b>${n}</b>` : ''}${this.btn((n ? '+ ' : '') + num(t.price, 2) + ' ₴', 'put:' + k)}</div>` : this.btn(num(t.price, 2) + ' ₴', 'buy:' + k, G.money < t.price)); }).join(''); },
-  shopPage(G) { const S = DATA.shop, q = this.sec, n = G.cartN(), s = G.cartSum(), head = `<h3>В кармане ${num(G.money, 2)} ₴${n ? `. В корзине ${n} шт. на ${num(s, 2)} ₴` : ''}</h3>`; if (q) return head + this.goods(G, S.sec[q].stock, true) + `<p>${n ? 'Заплатить можно на кассе у Оли.' : 'Бери, что нужно, и неси на кассу.'}</p>`;
-    return head + (n ? this.goods(G, Object.keys(G.cart), true) + this.btn(`Оплатить ${num(s, 2)} ₴`, 'pay', G.money < s, 'big') : '<p>Корзина пустая. Возьми товар с полок или выбери здесь.</p>') + Object.values(S.sec).map(c => `<h3>${c.name}</h3>` + this.goods(G, c.stock.filter(k => !G.cart[k]), true)).join('') + `<h3>Оля принимает рыбу</h3>` + (G.fish.some(f => !DATA.fish[f.k].junk) ? this.row(`В ведре рыбы: ${G.fish.length}`, '', this.btn(`Продать за ${num(G.fishSum(), 2)} ₴`, 'sellfish')) : '<p>Пока сдавать нечего.</p>'); },
+  goods(G, L) { return L.map(k => { const t = DATA.items[k], d = (t.note ? t.pack ? 'Литр, мешать с бензином' : t.note : t.part ? 'Для мотоцикла' : (t.tool || eff(t))).replace(/\.$/, '') + (G.bag[k] ? `. В сумке ${G.bag[k]}` : ''); return this.row(`<i class="dot" style="background:${t.c || '#8b8576'}"></i>${t.name}`, d, this.btn(num(t.price, 2) + ' ₴', 'buy:' + k, G.money < t.price)); }).join(''); },
   techPage(G) { return `<h3>В кармане ${num(G.money, 2)} ₴</h3>` + this.goods(G, DATA.tech.stock) + this.sprays(G, true) + '<p>Детали ставятся на верстаке в сарае. Не хочешь сам, поставят на СТО рядом.</p>'; },
   kioskPage(G) { return `<h3>В кармане ${num(G.money, 2)} ₴</h3>` + this.goods(G, DATA.kiosk.stock); },
   stoPage(G) { const S = DATA.sto, R = this.row, B = this.btn, mo = G.atSto(G.moto), ca = G.atSto(G.car), low = s => G.money < s, tune = car => Object.entries(S.tune).filter(([, t]) => !!t.car === car).map(([k, t]) => R(t.name, t.note, G.tune[k] ? '<b>Стоит</b>' : B(num(t.price) + ' ₴', 'stotune:' + k, low(t.price)))).join(''); let h = `<h3>В кармане ${num(G.money, 2)} ₴</h3><h3>Мотоцикл</h3>`;

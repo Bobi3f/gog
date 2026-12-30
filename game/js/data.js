@@ -40,8 +40,8 @@ const DATA = {
     sweet: { name: 'Сладкое', stock: ['choco', 'sticks', 'seeds'] },
     drink: { name: 'Напитки', stock: ['water', 'kvas', 'lemon', 'milk', 'coffee'] },
     ice:   { name: 'Мороженое', stock: ['icecream', 'fruitice'] },
-    misc:  { name: 'Колбаса, сыр, хозяйство', stock: ['sausage', 'cheese', 'rod', 'oil', 'plug'] } } },
-  tech: { stock: ['oil', 'plug', 'chain', 'tyres', 'carbkit', 'piston', 'can'] },
+    meat:  { name: 'Колбаса и сыр', stock: ['sausage', 'cheese'] } } },
+  tech: { stock: ['oil', 'plug', 'chain', 'tyres', 'carbkit', 'piston', 'can', 'rod'] },
   kiosk: { stock: ['hotdog', 'coffee', 'water', 'lemon', 'choco', 'can', 'oil'] }, // работает круглые сутки
   sto: { open: 8, close: 20, part: 1.1, work: 6, tow: 12, wash: { moto: 3, car: 5 }, tune: {
     mp: { name: 'Форсировать мотор', price: 90, note: 'ИЖ тянет сильнее на 14%.' },

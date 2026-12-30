@@ -205,6 +205,7 @@ function pushOut(p, r) { // выталкивает круг из препятс�
 
 /* ---------- заезды: от дороги к домам, магазинам, школе, СТО и заправке ---------- */
 { const P = DATA.people.find(o => o.id === 'panas'); Object.assign(P, { near: true, face: Math.PI + HOME.ry, home: HOME.p(-1.5, -20), plan: [[6.5, ...HOME.p(-3, -12.6)], [20, null]] }); for (const [id, k] of [['olya', 'groc'], ['maryna', 'wear'], ['ihor', 'tech'], ['vasyl', 'sto']]) { const o = DATA.people.find(q => q.id === id), F = FR[k]; o.near = true; o.face += F.ry; o.home = F.p(...o.home); o.plan = o.plan.map(q => q[1] === null ? q : [q[0], ...F.p(q[1], q[2])]); } } // дед Панас - сосед игрока
+const SANYA = { x: 100, s: -1 }; // двор Санька
 const LOTS = [[-150, -1], [-114, -1], [-57, -1], [21, -1], [62, -1], [100, -1], [140, -1], [-157, 1], [-95, 1], [-20, 1], [140, 1], [172, 1], [-20, -1], [-85, -1], [-124, 1]];
 const DRIVES = []; // {type, w, pts, flare} - лента, {type, box:[x0,x1,z0,z1]} - площадка
 {
@@ -345,17 +346,35 @@ function buildWorld(scene) {
       for (let q = s; q <= e; q += .27) B.box('plain', q, .66 + wh(q) - y0, .05, .12, 1.15 + .06 * Math.sin(q * 9), .03, col);
       const ca = Math.cos(a), sa = -Math.sin(a); addBoxCol(x0 + ca * s - .08, x0 + ca * e + .08, z0 + sa * s - .08, z0 + sa * e + .08); }
   }
+  function sanyaHome(x, s) { // двор Санька: гараж с верстаком, мансардное окно, турник и кольцо
+    at(x, s * 22, 0); const Y = '#f0bf4e', G = '#47525b', W = '#f6f1e6', A = '#e08a0c', f = 3.5;
+    // мансарда: его комната
+    B.box('plaster', -1.9, 4.35, 2.2, 1.9, 1.5, 1.8, Y, 0, .3); B.add('slate', gable(2.5, .8, 2.3), mat4(-1.9, 5.08, 2.25), '#878f94'); B.box('glow', -1.9, 4.4, 3.12, .95, .85, .05, '#38505f'); B.box('plain', -1.9, 4.4, 3.16, .06, .85, .04, W); B.box('plain', -1.9, 4.4, 3.16, .95, .05, .04, W); for (const q of [-1, 1]) B.box('plain', -1.9 + q * .52, 4.4, 3.15, .1, 1.02, .07, G); for (const q of [-1, 1]) B.box('plain', -1.9, 4.4 + q * .47, 3.15, 1.14, .1, .07, G);
+    for (const q of [-1, 1]) for (let k = 0; k < 8; k++) B.box('plain', q * 4.72, .72 + k * .36, f + .02, k % 2 ? .3 : .46, .3, .06, W); B.box('plain', 0, .5, f + .06, 9.5, .22, .05, G); // белые углы и тёмный цоколь
+    B.cyl('plain', 3.2, 6.1, -.4, .025, .03, 2.6, '#9ba1a4', 6); for (let k = 0; k < 4; k++) B.box('plain', 3.2, 6.5 + k * .24, -.4, 1.1 - k * .2, .025, .025, '#c4c9cb'); // антенна
+    // гараж: ворота открыты, внутри верстак и колёса
+    const gx = -8.4, gz = 7, w = 4, d = 5, h = 2.6; at(x + gx, s * 22 + gz, 0); B.box('plain', 0, .04, 0, w + .1, .1, d + .5, '#9b978e'); B.box('plaster', -w / 2, h / 2, 0, .16, h, d, Y, 0, .3); B.box('plaster', w / 2, h / 2, 0, .16, h, d, Y, 0, .3); B.box('plaster', 0, h / 2, -d / 2, w, h, .16, Y, 0, .3); for (const q of [-1, 1]) B.box('plaster', q * (w / 2 - .25), h / 2, d / 2, .5, h, .16, Y, 0, .3); B.box('plaster', 0, h - .16, d / 2, w, .34, .16, Y, 0, .3); B.add('slate', gable(w + .7, .95, d + .8), mat4(0, h, 0), '#878f94');
+    for (const q of [-1, 1]) { const u = q * (w / 2 - .5), c = mat4(u + q * .28, 1.13, d / 2 + .78, 0, q * -1.22, 0); B.add('wood', new THREE.BoxGeometry(1.45, 2.2, .06), c, G); for (const y of [-.72, .72]) B.add('plain', new THREE.BoxGeometry(1.4, .1, .09), mat4(u + q * .28, 1.13 + y, d / 2 + .78, 0, q * -1.22, 0), A); }
+    B.box('plain', 0, h + .28, d / 2 + .06, 1.5, .36, .05, '#1d2125'); B.box('plain', 0, h + .28, d / 2 + .09, 1.3, .1, .03, A); // вывеска
+    B.box('wood', -1.3, .88, -1.2, .7, .08, 2.2, '#8f6c48', 0, .6); for (const q of [-.95, .95]) B.box('wood', -1.3, .44, -1.2 + q, .6, .86, .08, '#6f5236'); B.box('plain', -1.35, 1.02, -1.7, .3, .2, .5, '#b3352a'); B.cyl('plain', -1.25, 1.02, -.7, .09, .09, .2, '#c9cdce', 12); B.box('plain', -1.4, 1.0, -1.1, .16, .16, .2, '#3f7fb0');
+    B.box('wood', -1.9, 1.75, -1.2, .05, .8, 2, '#a17d50'); for (let k = 0; k < 7; k++) B.box('plain', -1.86, 1.75 - .08 * (k % 3), -2 + k * .27, .03, .3 + .12 * (k % 3), .05, k % 2 ? '#c9cdce' : A); // ключи на щите
+    for (let k = 0; k < 3; k++) B.add('plain', new THREE.TorusGeometry(.28, .085, 8, 22), mat4(1.35, .14 + k * .17, -1.75, Math.PI / 2), '#1b1c1e'); B.add('plain', new THREE.TorusGeometry(.29, .05, 8, 26), mat4(1.82, 1.5, -.6, 0, Math.PI / 2), '#1b1c1e'); B.box('plain', .2, 1.7, -d / 2 + .1, 1.3, .85, .02, W); B.box('plain', .2, 1.72, -d / 2 + .12, 1.15, .5, .02, A); B.box('plain', .2, 1.36, -d / 2 + .12, .8, .08, .02, G); B.cyl('plain', 1.3, .36, .9, .19, .19, .62, '#3f6f8f', 14); // плакат, покрышки, бочка
+    B.cyl('glow', 0, h - .32, 0, .1, .1, .06, '#fff1c8', 10); B.cyl('plain', 1.75, .3, d / 2 + .7, .15, .13, .5, '#5a6066', 10);
+    const cx = x + gx, cz = s * 22 + gz; addBoxCol(cx - w / 2 - .1, cx - w / 2 + .1, cz - d / 2, cz + d / 2); addBoxCol(cx + w / 2 - .1, cx + w / 2 + .1, cz - d / 2, cz + d / 2); addBoxCol(cx - w / 2, cx + w / 2, cz - d / 2 - .1, cz - d / 2 + .1); addBoxCol(cx - 1.7, cx - .95, cz - 2.35, cz - .05);
+    at(x + 8.6, s * 22 + 5.2, 0); for (const q of [-.75, .75]) { B.cyl('plain', q, 1.2, 0, .04, .04, 2.4, '#7d8589', 8); addBoxCol(x + 8.6 + q - .06, x + 8.6 + q + .06, s * 22 + 5.14, s * 22 + 5.26); } B.cyl('plain', 0, 2.32, 0, .022, .022, 1.5, '#c9cdce', 8, 0, 0, Math.PI / 2); // турник
+    at(x + 9.4, s * 22 + 1, 0); B.cyl('plain', 0, 1.6, 0, .05, .06, 3.2, G, 8); B.box('plain', -.12, 2.95, 0, .05, .8, 1.15, W); B.box('plain', -.16, 2.82, 0, .02, .34, .46, A); B.add('plain', new THREE.TorusGeometry(.225, .014, 6, 22), mat4(-.4, 2.66, 0, Math.PI / 2), '#d8501c'); B.ball('plain', -1.1, .13, 1.4, .12, .12, .12, '#c8661e', 14); addBoxCol(x + 9.34, x + 9.46, s * 22 + .94, s * 22 + 1.06);
+  }
   const walls = ['#ffffff', '#dfeaf0', '#f6e7bf', '#ffffff', '#e4ecd8', '#f3ddcb'], trims = ['#2f6fae', '#2f7d5b', '#2f6fae', '#a8452f', '#2b8a9b'], roofs = ['#c9c9c4', '#b5b8b8', '#b86a4c', '#c9c9c4'];
   // дома по обе стороны улицы; пропуски - дом игрока, магазин, почта, церковь
   const lots = LOTS;
-  lots.forEach(([x, s], k) => {
-    house(x, s * 22, s > 0 ? Math.PI : 0, { wall: walls[k % 6], trim: trims[k % 5], roof: roofs[k % 4], w: 8.4 + k % 3 * .7 });
-    const c = ['#5c86a8', '#7c9a6a', '#b9b2a2', '#a77b4e'][k % 4]; fence(x - 11, s * 9.5, x + 11, s * 9.5, c, [9, 13]); fence(x - 11, s * 9.5, x - 11, s * 33, c); fence(x + 11, s * 9.5, x + 11, s * 33, c);
+  lots.forEach(([x, s], k) => { const sn = x === SANYA.x && s === SANYA.s; if (sn) sanyaHome(x, s);
+    house(x, s * 22, s > 0 ? Math.PI : 0, sn ? { wall: '#f0bf4e', trim: '#47525b', roof: '#878f94', door: '#5b4632', w: 9.4 } : { wall: walls[k % 6], trim: trims[k % 5], roof: roofs[k % 4], w: 8.4 + k % 3 * .7 });
+    const c = sn ? '#525d66' : ['#5c86a8', '#7c9a6a', '#b9b2a2', '#a77b4e'][k % 4]; fence(x - 11, s * 9.5, x + 11, s * 9.5, c, [9, 13]); fence(x - 11, s * 9.5, x - 11, s * 33, c); fence(x + 11, s * 9.5, x + 11, s * 33, c);
     at(x + 6.5, s * 31, 0); B.box('wood', 0, 1.1, 0, 3, 2.2, 2.4, '#9a7a56', 0, .5); B.add('slate', gable(3.5, .8, 3), mat4(0, 2.2, 0), '#a9aaa6'); addBoxCol(x + 5, x + 8, s * 31 - 1.2, s * 31 + 1.2);
   });
 
   // мелочи во дворах: поленница, лавка, клумба в покрышке, вёдра, бельё, цветы у забора
-  { const Q = rng(303), fl = ['#e8453c', '#f3b32b', '#f7f3ee', '#d765b0', '#7e5bd0']; lots.forEach(([x, s], k) => { at(x, 0, s > 0 ? Math.PI : 0); const f = s > 0 ? -1 : 1; for (let q = 0; q < 26; q++) { const X = -9.6 + q * .3 + Q() * .2, Z = -10.4 - Q() * .7, h = .3 + Q() * .45, c = fl[(q / 5 + k | 0) % 5]; B.cyl('plain', X, h / 2, Z, .012, .009, h, '#5d8238', 4); B.ball('plain', X, h, Z, .065, .04, .065, c, 6); B.ball('plain', X, h + .025, Z, .028, .025, .028, '#8a5a1c', 5); B.box('plain', X + .05, h * .4, Z, .13, .01, .05, '#6c9440', Q() * 6, 0, 0, .5); }
+  { const Q = rng(303), fl = ['#e8453c', '#f3b32b', '#f7f3ee', '#d765b0', '#7e5bd0']; lots.forEach(([x, s], k) => { at(x, 0, s > 0 ? Math.PI : 0); const f = s > 0 ? -1 : 1; for (let q = 0; q < 26; q++) { const X = -9.6 + q * .3 + Q() * .2, Z = -10.4 - Q() * .7, h = .3 + Q() * .45, c = fl[(q / 5 + k | 0) % 5]; if (x === SANYA.x && s === SANYA.s && X < -5.4) continue; B.cyl('plain', X, h / 2, Z, .012, .009, h, '#5d8238', 4); B.ball('plain', X, h, Z, .065, .04, .065, c, 6); B.ball('plain', X, h + .025, Z, .028, .025, .028, '#8a5a1c', 5); B.box('plain', X + .05, h * .4, Z, .13, .01, .05, '#6c9440', Q() * 6, 0, 0, .5); }
     const tx = 6.2; B.add('plain', new THREE.TorusGeometry(.36, .13, 8, 20), mat4(tx, .13, -11.4, Math.PI / 2), k % 2 ? '#e9e6dc' : '#3d6f9e'); B.cyl('plain', tx, .12, -11.4, .3, .3, .16, '#4a3624', 12); for (let q = 0; q < 9; q++) { const a = q * 2.4, r = .06 + q * .024, h = .3 + Q() * .16; B.cyl('plain', tx + Math.cos(a) * r, .2 + h / 2, -11.4 + Math.sin(a) * r, .012, .01, h, '#4f7a32', 4); B.ball('plain', tx + Math.cos(a) * r, .2 + h, -11.4 + Math.sin(a) * r, .07, .05, .07, fl[(k + q % 2) % 5], 6); }
     B.box('wood', -2.8, .46, -17.6, 1.7, .06, .36, '#8f6c48', 0, .7); for (const q of [-.65, .65]) B.box('wood', -2.8 + q, .22, -17.6, .1, .44, .3, '#6f5236'); B.cyl('plain', 3.6, .15, -17.5, .11, .145, .3, k % 2 ? '#8f9a9e' : '#c74a3a', 12); B.add('plain', new THREE.TorusGeometry(.14, .007, 5, 16, Math.PI), mat4(3.6, .3, -17.5), '#6c7376');
     if (k % 3 === 0) { const z = -29.5; for (const q of [-8.6, -4.2]) B.cyl('plain', q, 1, z, .045, .045, 2, '#8a7256', 6); B.tube('plain', [-8.6, 1.95, z], [-4.2, 1.95, z], .008, '#dcdcd6', 4); ['#f4f2ec', '#7fa3c4', '#d99a8f', '#f4f2ec'].forEach((c, q) => B.box('plain', -8 + q * 1.05, 1.6, z, .75, .7, .015, c, 0, 0, .04 * (q % 2 ? 1 : -1))); }

@@ -21,7 +21,7 @@ function posePerson(p, t, walk, sit) {
   J.legL.rotation.x = s * .62; J.legR.rotation.x = -s * .62; J.kneeL.rotation.x = -Math.max(0, Math.sin(p.ph + 1.9)) * .9 * walk; J.kneeR.rotation.x = -Math.max(0, -Math.sin(p.ph + 1.9)) * .9 * walk; J.armL.rotation.set(-s * .5, 0, -.09); J.armR.rotation.set(s * .5, 0, .09); J.elbL.rotation.x = J.elbR.rotation.x = .22 + .2 * walk; if (J.footL) { J.footL.rotation.set(-(J.legL.rotation.x + J.kneeL.rotation.x) * .55, 0, 0); J.footR.rotation.set(-(J.legR.rotation.x + J.kneeR.rotation.x) * .55, 0, 0); }
 }
 class Villager {
-  constructor(o, scene, lots) { Object.assign(this, o.girl ? makeGirl(o) : makePerson(o)); this.lots = lots; this.x = o.home[0]; this.z = o.home[1]; this.yaw = 0; this.path = []; this.goal = null; this.walk = 0; this.talk = 0; this.hidden = false; scene.add(this.g); }
+  constructor(o, scene, lots) { Object.assign(this, o.girl ? makeGirl(o) : o.boy ? makeSanya(o) : makePerson(o)); this.lots = lots; this.x = o.home[0]; this.z = o.home[1]; this.yaw = 0; this.path = []; this.goal = null; this.walk = 0; this.talk = 0; this.hidden = false; scene.add(this.g); }
   want(h) { const P = this.o.plan; if (!P) return [this.x, this.z]; let c = P[P.length - 1]; for (const q of P) if (h >= q[0]) c = q; return c[1] === null ? this.o.home : [c[1], c[2]]; }
   route(to) { if (this.o.near) return [to]; // через калитку на улицу, вдоль улицы и в нужный двор
     const door = (x, z) => { const s = Math.sign(z), L = this.lots.find(l => l[1] === s && Math.abs(x - l[0]) < 11.3); return Math.abs(z) < 8.8 ? [[x, z]] : L ? [[L[0], s * 11], [L[0], s * 7.4]] : [[x, s * 7.4]]; }; return [...door(this.x, this.z), ...door(to[0], to[1]).reverse(), to]; }

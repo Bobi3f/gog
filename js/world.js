@@ -118,7 +118,7 @@ const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VI
 /* места магазинов и СТО по разметке игрока. Внутри всё размечено по-старому (улица вдоль z = 0, лицом к -z), рамка переносит здание к улице от перекрёстка */
 const FR = (() => { const mk = (ox, nz, side) => { const ry = side * Math.PI / 2, c = 0, s = side, rx = -195 + (nz - 385) * .0325; return { ry, p: (x, z) => [rx + s * z, nz - s * (x - ox)], inv: (x, z) => [ox - (z - nz) / s, (x - rx) / s] }; }; return { groc: mk(48.9, 634, 1), wear: mk(76, 733.5, -1), tech: mk(214, 749, -1), sto: mk(246, 458, -1) }; })();
 let MOVE = null; const moved = (x, z) => MOVE ? MOVE.p(x, z) : [x, z];
-const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 10.5, 10.5]]; // ровные площадки под ними: x, z, полразмера
+const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9]]; // ровные площадки под ними: x, z, полразмера
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');
@@ -392,12 +392,7 @@ function buildWorld(scene) {
     wall('z', -w / 2, w / 2, d / 2, [[-3.2, -1.9, .95, 2.1], [-.1, 1.0, 0, 2.15], [2.2, 3.5, .95, 2.1]]); wall('z', -w / 2, w / 2, -d / 2, [[-2.8, -1.5, .95, 2.1]]); wall('x', -d / 2, d / 2, w / 2, [[-.6, .7, .95, 2.1]]); wall('x', -d / 2, d / 2, -w / 2, []);
     B.box('wood', 0, .06, 0, w, .08, d, '#a86f42', 0, .4); B.box('plain', 0, h + .05, 0, w, .1, d, '#efeadd'); B.add('slate', gable(w + 1.1, 2.3, d + 1.3), mat4(0, h + .1, 0), '#c9c9c4'); B.box('plaster', -3.3, h + 1.9, -1.2, .7, 1.8, .7, '#c27458');
     B.box('wood', 1.32, 1.12, 3.95, .06, 2.05, 1, '#7a5232', .35, .8);
-    B.box('wood', 3.45, .4, -2.4, 1.7, .5, 2, '#7d5533', 0, .6); B.box('plain', 3.45, .72, -2.4, 1.6, .2, 1.9, '#e8e3d4'); B.box('plain', 3.45, .84, -2.05, 1.62, .1, 1.3, '#8c2f39'); B.box('plain', 3.45, .88, -3.05, .9, .16, .45, '#ffffff'); addBoxCol(hx + 2.6, hx + 4.3, hz - 3.4, hz - 1.4);
-    B.box('plaster', -3.35, .55, -2.2, 1.9, 1.1, 2.1, '#ffffff', 0, .3); B.box('plaster', -3.6, 1.7, -2.6, 1.4, 1.3, 1.3, '#ffffff', 0, .3); B.box('plain', -2.38, .5, -2.1, .06, .5, .6, '#2b2624'); B.box('plain', -3, 1.13, -1.6, .9, .04, .7, '#3a3634'); addBoxCol(hx - 4.4, hx - 2.4, hz - 3.3, hz - 1.1);
-    B.box('wood', -2.9, .8, 1.5, 1.7, .07, .95, '#9b6b3f', 0, .8); for (const a of [-1, 1]) for (const b of [-1, 1]) B.box('plain', -2.9 + a * .75, .4, 1.5 + b * .38, .07, .78, .07, '#6f4a2a'); B.cyl('plain', -2.6, .93, 1.4, .06, .07, .18, '#dfe7ea'); B.cyl('plain', -3.2, .87, 1.6, .15, .16, .05, '#f4f1e8'); addBoxCol(hx - 3.8, hx - 2.05, hz + 1, hz + 2);
-    B.box('plain', 4.0, .75, 1.9, .7, 1.4, .7, '#e9ebe8'); addBoxCol(hx + 3.6, hx + 4.4, hz + 1.5, hz + 2.3); B.box('plain', 4.0, 1.68, 1.9, .5, .42, .45, '#2c2a2d'); B.box('plain', 3.74, 1.7, 1.9, .03, .32, .36, '#54666c');
-    const cp = new THREE.Mesh(new THREE.PlaneGeometry(2.4, 1.45), new THREE.MeshLambertMaterial({ map: TEX.carpet() })); set(cp, hx + 2.7, 1.65, hz - d / 2 + .13); scene.add(cp);
-    const rug = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 1.5), cp.material); rug.rotation.x = -Math.PI / 2; set(rug, hx + .3, .115, hz + .3); rug.receiveShadow = true; scene.add(rug);
+    // мебель и стены изнутри: rooms.js
     for (const [a, b, c, e, g] of [[-11, -9.5, 11, -9.5, [9.5, 14]], [-11, -9.5, -11, -36], [11, -9.5, 11, -36]]) fence(hx + a, b, hx + c, e, '#a77b4e', g);
     // спуск во двор: белёные бордюры и столбы ворот
     for (const s of [-1, 1]) { const X = -19.25 + s * 2.32; for (let z = -.6, k = 0; z > -14.6; z -= .92, k++) { const a = H(...HOME.p(X, z + .4)), b = H(...HOME.p(X, z - .4)); at(X, z); B.box('plain', 0, (a + b) / 2 - H(...HOME.p(X, z)) + .07, 0, .17, .24, .82, k % 2 ? '#efece2' : '#d9d5c8', 0, 0, -Math.atan2(a - b, .8)); }

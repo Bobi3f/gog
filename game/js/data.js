@@ -31,8 +31,12 @@ const DATA = {
     tyres:  { name: 'Покрышки, пара',  price: 46,  part: true },
     carbkit:{ name: 'Ремкомплект карбюратора', price: 14, part: true },
     piston: { name: 'Поршневая',       price: 38,  part: true },
-    rod:    { name: 'Удочка',          price: 15,  tool: 'Рыбачить можно с мостков на пруду.' },
-    worm:   { name: 'Черви',           price: 0,   tool: 'Наживка. Копать у навозной кучи за домом.' }
+    rod:    { name: 'Удочка бамбуковая', price: 6, tool: 'До 9 метров, на поплавок.', c: '#c79a4e' },
+    rod2:   { name: 'Удочка с катушкой', price: 24, tool: 'До 19 метров, на поплавок. Леска крепче.', c: '#1e2226' },
+    rod3:   { name: 'Спиннинг',        price: 32,  tool: 'До 23 метров, на блесну. Для щуки и окуня.', c: '#214f86' },
+    lure:   { name: 'Блесна',          price: 2.5, tool: 'Для спиннинга. Рыба может её утащить.', c: '#b9bfc2' },
+    dough:  { name: 'Хлеб для рыбы',   price: 0,   tool: 'Наживка из буханки: 10 катышков.', c: '#d9b97a' },
+    worm:   { name: 'Черви',           price: 0,   tool: 'Наживка. Копать у воды или в куче за домом.' }
   },
   shop: { open: 8, close: 20, sec: { // отделы продуктового; полки с такими же именами стоят в зале
     bread: { name: 'Хлеб и выпечка', stock: ['bread', 'baton', 'bun', 'pie'] },
@@ -41,7 +45,7 @@ const DATA = {
     drink: { name: 'Напитки', stock: ['water', 'kvas', 'lemon', 'milk', 'coffee'] },
     ice:   { name: 'Мороженое', stock: ['icecream', 'fruitice'] },
     meat:  { name: 'Колбаса и сыр', stock: ['sausage', 'cheese'] } } },
-  tech: { stock: ['oil', 'plug', 'chain', 'tyres', 'carbkit', 'piston', 'can', 'rod'] },
+  tech: { stock: ['oil', 'plug', 'chain', 'tyres', 'carbkit', 'piston', 'can', 'rod', 'rod2', 'rod3', 'lure'] },
   kiosk: { stock: ['hotdog', 'coffee', 'water', 'lemon', 'choco', 'can', 'oil'] }, // работает круглые сутки
   sto: { open: 8, close: 20, part: 1.1, work: 6, tow: 12, wash: { moto: 3, car: 5 }, tune: {
     mp: { name: 'Форсировать мотор', price: 90, note: 'ИЖ тянет сильнее на 14%.' },
@@ -60,12 +64,15 @@ const DATA = {
   },
 
   // Рыба: шанс, вес от и до в кг, цена за кг, сила рывков; dawn - чаще клюёт на заре
-  fish: {
-    crucian: { name: 'Карась', chance: 50, kg: [0.15, 0.7], price: 4.5, power: 0.35, color: '#c79a3e' },
-    perch:   { name: 'Окунь',  chance: 28, kg: [0.1, 0.6],  price: 5.5, power: 0.5,  color: '#7d8a3c' },
-    carp:    { name: 'Карп',   chance: 14, kg: [1.0, 4.5],  price: 5.0, power: 0.8,  color: '#a9762f', dawn: 2 },
-    pike:    { name: 'Щука',   chance: 6,  kg: [1.2, 5.0],  price: 6.5, power: 1.0,  color: '#5f7347', dawn: 2.5 },
-    boot:    { name: 'Старый сапог', chance: 4, kg: [0.8, 0.8], price: 0, power: 0.1, color: '#2b2522', junk: true }
+  fish: { // bait - что берёт, dep - с какой глубины, nib - как ведёт поплавок
+    crucian: { name: 'Карась', chance: 40, kg: [0.15, 0.7], price: 4.5, power: 0.35, color: '#c79a3e', back: '#8a6526', nib: 'dip', bait: { worm: 1, dough: 1.2 }, tip: 'Берёт на червя и хлеб, у самого берега.' },
+    roach:   { name: 'Плотва', chance: 34, kg: [0.06, 0.35], price: 3.5, power: 0.25, color: '#b9c0c0', back: '#55645f', belly: '#f1f0ea', fin: '#c8452c', body: [.82, .9], nib: 'dip', bait: { worm: .9, dough: 1.4 }, tip: 'Мелкая и шустрая, любит хлеб. Годится на живца.' },
+    perch:   { name: 'Окунь',  chance: 28, kg: [0.1, 0.6],  price: 5.5, power: 0.5,  color: '#8d9a46', back: '#4a5528', fin: '#d0562a', nib: 'dip', bait: { worm: 1, live: .8, lure: 1.7 }, tip: 'Полосатый. Червь или блесна.' },
+    tench:   { name: 'Линь',   chance: 12, kg: [0.3, 1.8],  price: 6.0, power: 0.6,  color: '#6b6a2c', back: '#3c4220', belly: '#c9a950', fin: '#3f4526', body: [.92, 1.1], dep: .7, nib: 'lift', bait: { worm: 1.1, dough: .5 }, tip: 'Кладёт поплавок на бок. Поглубже, на червя.' },
+    carp:    { name: 'Карп',   chance: 14, kg: [1.0, 5.5],  price: 5.0, power: 0.8,  color: '#b07c30', back: '#6e4a1e', dep: .9, dawn: 2, nib: 'run', bait: { worm: .5, dough: 1.8 }, tip: 'Ведёт поплавок в сторону. Хлеб, на заре.' },
+    pike:    { name: 'Щука',   chance: 9,  kg: [1.0, 6.0],  price: 6.5, power: 1.0,  color: '#66804a', back: '#3b4c2a', belly: '#e6e3c4', fin: '#a8683a', body: [.62, .95], dawn: 2.2, nib: 'dip', bait: { worm: .05, live: 4, lure: 2.4 }, tip: 'Блесна или живец. Сильная, береги леску.' },
+    som:     { name: 'Сом',    chance: 3,  kg: [3.0, 14.0], price: 7.0, power: 1.25, color: '#4b4a44', back: '#2c2c2a', belly: '#cfc8b4', fin: '#3a3833', body: [.72, 1.35], dep: 1.1, night: 5, nib: 'run', bait: { worm: .3, live: 3, lure: .3 }, tip: 'Ночью, на глубине, на живца. Самый сильный.' },
+    boot:    { name: 'Старый сапог', chance: 2.5, kg: [0.8, 0.8], price: 0, power: 0.1, color: '#2b2522', junk: true, nib: 'dip', bait: { worm: 1, dough: 1, live: 1, lure: 1 } }
   },
   worms: 6,
 

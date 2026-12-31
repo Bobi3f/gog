@@ -118,7 +118,7 @@ const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VI
 /* места магазинов и СТО по разметке игрока. Внутри всё размечено по-старому (улица вдоль z = 0, лицом к -z), рамка переносит здание к улице от перекрёстка */
 const FR = (() => { const mk = (ox, nz, side) => { const ry = side * Math.PI / 2, c = 0, s = side, rx = -195 + (nz - 385) * .0325; return { ry, p: (x, z) => [rx + s * z, nz - s * (x - ox)], inv: (x, z) => [ox - (z - nz) / s, (x - rx) / s] }; }; return { groc: mk(48.9, 634, 1), wear: mk(76, 733.5, -1), tech: mk(214, 749, -1), sto: mk(246, 458, -1) }; })();
 let MOVE = null; const moved = (x, z) => MOVE ? MOVE.p(x, z) : [x, z];
-const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9]]; // ровные площадки под ними: x, z, полразмера
+const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9], [-174, 540, 9.5, 11]]; // ровные площадки под ними: x, z, полразмера
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');

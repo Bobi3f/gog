@@ -29,4 +29,4 @@
 Фотографии на входе (`game/img/*.jpg`): снимки экрана самой этой игры, снятые программой проекта. Чужих снимков среди них нет.
 
 - `js/open.js`: свой код. Во время игры на сайте подключается к общим MQTT-серверам broker.emqx.io, broker.hivemq.com, test.mosquitto.org (услуга, не код).
-- `js/farm.js`, `js/auto.js`, `js/prices.js`, `js/tele.js`, `js/rooms.js`, `js/work.js`, `js/cop.js`, `js/cafe.js`, `js/salon.js`: свой код, модели и рисунки сделаны кодом, чужих файлов нет.
+- `js/farm.js`, `js/auto.js`, `js/prices.js`, `js/tele.js`, `js/rooms.js`, `js/work.js`, `js/cop.js`, `js/cafe.js`, `js/salon.js`, `js/doctor.js`, `js/econ.js`: свой код, модели и рисунки сделаны кодом, чужих файлов нет.

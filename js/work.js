@@ -32,6 +32,7 @@ const Work = {
   ui(t, L = [], bar) { const e = this.el; this.bs = L; e.hidden = !t || !!UI.open; const h = t + L.map(q => q[0]).join(); if (h !== this.h) { this.h = h; e.firstChild.textContent = t || ''; e.lastChild.innerHTML = L.map((q, i) => `<button data-n="${i}">${isTouch ? '' : `<kbd>${i + 1}</kbd> `}${q[0]}</button>`).join(''); } e.children[1].hidden = !bar; },
   clear() { this.ord = null; if (this.P) { const g = this.P.g; if (g.parent) g.parent.remove(g); this.P = null; } if (this.vm) { this.G.scene.remove(this.vm); this.vm = null; } if (this.box) this.solid(false); this.bar = null; if (this.el) this.ui(''); this.nx = 6; },
   person(o, x, z) { const P = this.P = makePerson(o); P.o = o; P.x = x; P.z = z; P.yaw = 0; P.ph = 0; P.w = 0; P.t = 0; this.G.scene.add(P.g); return P; },
+  extra(o, x, z) { const q = this.P, P = this.person(o, x, z); this.P = q; return P; }, // прохожий, покупатель, гость: пассажира и клиента при этом не забываем
   stand(P, dt, face) { P.g.position.set(P.x, H(P.x, P.z) + (P.up || 0), P.z); if (face) { const d = Math.atan2(-(face[0] - P.x), -(face[1] - P.z)) - P.yaw; P.yaw += Math.atan2(Math.sin(d), Math.cos(d)) * Math.min(1, dt * 6); } P.g.rotation.set(0, P.yaw, 0); P.ph += dt * 9 * P.w; posePerson(P, this.G.t, P.w); }, walk(P, x, z, v, dt) { const dx = x - P.x, dz = z - P.z, d = Math.hypot(dx, dz); if (d < .25) { P.w = 0; return true; } const s = Math.min(d, v * dt); P.x += dx / d * s; P.z += dz / d * s; P.w = 1; this.stand(P, dt, [x, z]); return false; },
 
   /* ---- такси ---- */

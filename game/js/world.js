@@ -488,7 +488,7 @@ function buildWorld(scene) {
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
   const free = (x, z, r) => { if (jointAt(x, z)) return false; for (const f of FLATS) if (Math.abs(x - f[0]) < f[2] + r && Math.abs(z - f[1]) < f[3] + r) return false; if (CIVIC.near(x, z, r) || Yard.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
-  W.free = free; function scatter(geo, mat, list, shadow) {
+  W.free = (x, z, r) => !BZR.in(x, z) && free(x, z, r); function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 80 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();
     for (const k in cells) { const L = cells[k], g = new THREE.BufferGeometry(); for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); if (geo.index) g.setIndex(geo.index);

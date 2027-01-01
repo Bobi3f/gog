@@ -118,7 +118,7 @@ const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VI
 /* места магазинов и СТО по разметке игрока. Внутри всё размечено по-старому (улица вдоль z = 0, лицом к -z), рамка переносит здание к улице от перекрёстка */
 const FR = (() => { const mk = (ox, nz, side) => { const ry = side * Math.PI / 2, c = 0, s = side, rx = -195 + (nz - 385) * .0325; return { ry, p: (x, z) => [rx + s * z, nz - s * (x - ox)], inv: (x, z) => [ox - (z - nz) / s, (x - rx) / s] }; }; return { groc: mk(48.9, 634, 1), wear: mk(76, 733.5, -1), tech: mk(214, 749, -1), sto: mk(246, 458, -1) }; })();
 let MOVE = null; const moved = (x, z) => MOVE ? MOVE.p(x, z) : [x, z];
-const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9], [-174, 527, 9.5, 24.5]], BZR = { x: 51, z: 20, in: (x, z) => Math.abs(x - 51) < 33 && Math.abs(z - 20) < 14 }; // ровные площадки под ними: x, z, полразмера
+const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9], [-174, 527, 9.5, 24.5]], BZR = { x: 51, z: 20, in: (x, z) => Math.abs(x - 51) < 33 && Math.abs(z - 20) < 14 }, STR = { x: 186, z: -22, in: (x, z) => Math.abs(x - 186) < 32 && z > -36 && z < -6.5 }, onSq = (x, z) => BZR.in(x, z) || STR.in(x, z); // ровные площадки под ними: x, z, полразмера
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');
@@ -233,7 +233,7 @@ function driveAt(x, z) { // насколько далеко край ближа�
   return { edge: e, type };
 }
 const SHOULDER = 1.5, onShoulder = (x, z) => { const a = roadAt(x, z); return a.road && a.road.type === 'asphalt' && a.edge < SHOULDER - .25; };
-function surfAt(x, z) { if (Math.abs(x - BZR.x) < 32 && z > 5.5 && z < 31) return 'asphalt'; const a = roadAt(x, z); if (a.edge < .3) return a.road.type; if (a.edge < 6) { const j = jointAt(x, z); if (j) return j; } const d = driveAt(x, z); return d.edge < .2 ? d.type === 'paved' ? 'asphalt' : 'dirt' : a.road && a.road.type === 'asphalt' && a.edge < SHOULDER - .2 ? 'dirt' : 'grass'; }
+function surfAt(x, z) { if (Math.abs(x - BZR.x) < 32 && z > 5.5 && z < 31 || Math.abs(x - STR.x) < 30 && z > -33 && z < -6) return 'asphalt'; const a = roadAt(x, z); if (a.edge < .3) return a.road.type; if (a.edge < 6) { const j = jointAt(x, z); if (j) return j; } const d = driveAt(x, z); return d.edge < .2 ? d.type === 'paved' ? 'asphalt' : 'dirt' : a.road && a.road.type === 'asphalt' && a.edge < SHOULDER - .2 ? 'dirt' : 'grass'; }
 
 /* ---------- сборка мира ---------- */
 function buildWorld(scene) {
@@ -488,7 +488,7 @@ function buildWorld(scene) {
 
   /* растения: инстансы по квадратам, чтобы невидимое не рисовалось */
   const free = (x, z, r) => { if (jointAt(x, z)) return false; for (const f of FLATS) if (Math.abs(x - f[0]) < f[2] + r && Math.abs(z - f[1]) < f[3] + r) return false; if (CIVIC.near(x, z, r) || Yard.near(x, z, r)) return false; if (roadAt(x, z).edge < r || driveAt(x, z).edge < r) return false; if (Math.hypot(x - POND.x, z - POND.z) < POND.r + 2) return false; for (const p of PADS) if (Math.hypot(x - p[0], z - p[1]) < p[2] - 1) return false; for (const c of solids(x, z)) if (c.hw !== undefined ? Math.abs((x - c.x) * c.c - (z - c.z) * c.s) < c.hw + r && Math.abs((x - c.x) * c.s + (z - c.z) * c.c) < c.hd + r : c.r !== undefined ? Math.hypot(x - c.x, z - c.z) < c.r + r : x > c.x0 - r && x < c.x1 + r && z > c.z0 - r && z < c.z1 + r) return false; return true; };
-  W.free = (x, z, r) => !BZR.in(x, z) && free(x, z, r); function scatter(geo, mat, list, shadow) {
+  W.free = (x, z, r) => !onSq(x, z) && free(x, z, r); function scatter(geo, mat, list, shadow) {
     const Q = shadow ? 80 : 100, cells = {}; for (const t of list) { const k = Math.floor(t[0] / Q) + ',' + Math.floor(t[1] / Q); (cells[k] || (cells[k] = [])).push(t); }
     const out = [], q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3(), m = new THREE.Matrix4(), cc = new THREE.Color();
     for (const k in cells) { const L = cells[k], g = new THREE.BufferGeometry(); for (const a in geo.attributes) g.setAttribute(a, geo.attributes[a]); if (geo.index) g.setIndex(geo.index);
@@ -528,7 +528,7 @@ function buildWorld(scene) {
 
 
 
-  for (const k in lists) lists[k] = lists[k].filter(t => !BZR.in(t[0], t[1])); // на торговой площади не растёт; остальные деревья на своих местах
+  for (const k in lists) lists[k] = lists[k].filter(t => !onSq(t[0], t[1])); // на торговой площади не растёт; остальные деревья на своих местах
   VIL.crowns = ['poplar', 'birch', 'apple', 'pine', 'bush'].flatMap(k => lists[k].map(t => [t[0], t[1], k === 'bush' ? 1.6 : 3.1]));
   for (let a = 188; a < 262; a += 1.55) for (let b = 26; b < 96; b += 1.9) { const x = a + R() * .5, z = b + R() * .5; if (fieldAt(x, z) === 'sun' && !(z < 30.5 && (Math.abs(x - 214) < 10 || Math.abs(x - 246) < 11))) lists.sun.push([x, z, .95 + R() * .3, .4 + R() * .5 - 1, 1]); }
   for (const k of ['poplar', 'birch', 'apple', 'pine']) for (const t of lists[k]) colliders.push({ x: t[0], z: t[1], r: .25 * t[2] });
@@ -550,7 +550,7 @@ function buildWorld(scene) {
     for (const L of VIL.smoothRivers) for (const q of [L[0], L[L.length - 1]]) if (q[2] > 5) for (let k = 0; k < 40; k++) { const b = R() * 6.2832, ux = Math.sin(b), uz = Math.cos(b), o = edge(q[0], q[1], ux, uz, 0, 16), d = o + .1 + R() * R() * 2.4; if (o > 0 && o < 15.5) put(q[0] + ux * d, q[1] + uz * d, 1); } // концы ставков
     const RP = PLAN.reeds.map(p => { let a = 0; for (let i = p.length - 2, j = 0; j < p.length; i = j, j += 2) a += (p[i] * p[j + 1] - p[j] * p[i + 1]) / 8; return [p.map(v => v / 2), Math.abs(a)]; }), A = RP.reduce((s, q) => s + q[1], 0); for (const [p, a] of RP) { const X = p.filter((_, i) => !(i & 1)), Z = p.filter((_, i) => i & 1), x0 = Math.min(...X), x1 = Math.max(...X), z0 = Math.min(...Z), z1 = Math.max(...Z), pts = X.map((x, i) => [x, Z[i]]); let n = a / A * 1900 | 0; for (let k = 0; k < n * 12 && n > 0; k++) { const x = lerp(x0, x1, R()), z = lerp(z0, z1, R()); if (!VIL.inside(pts, x, z)) continue; n--; if (Math.hypot(x - POND.x, z - POND.z) > POND.r + 3) for (let q = 0; q < 3; q++) put(x + (R() - .5) * 2.2, z + (R() - .5) * 2.2, .85); } } // плавни со снимка
     const rm = Gfx.leafy(new THREE.MeshLambertMaterial({ map: TEX.reed(), alphaTest: .38, vertexColors: true }), 'position.y*.07', 'reed'), rg = tuft.clone(), rp = rg.attributes.position, rc = rg.attributes.color; for (let k = 0; k < rp.count; k++) { const y = rp.getY(k) > 0; rp.setXYZ(k, rp.getX(k) * 1.2, y ? 2.3 : 0, rp.getZ(k) * 1.2); const v = y ? 1 : .55; rc.setXYZ(k, v, v, v); } W.reeds = scatter(rg, rm, rl, false); }
-  W.tufts = scatter(tuft, tm, tl.filter(t => !BZR.in(t[0], t[1])), false); W.lots = lots;
+  W.tufts = scatter(tuft, tm, tl.filter(t => !onSq(t[0], t[1])), false); W.lots = lots;
   return W;
 }
 function fieldAt(x, z) { const k = VIL.cell(x, z); return k < 0 ? null : [null, 'wheat', 'plow', 'sun', null, 'stub'][VIL.kind[k]]; }

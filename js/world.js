@@ -118,7 +118,7 @@ const PADS = [[...HOME.p(-20, -19), 20], [300, 14, 22], [288 + VIL.F.x, 196 + VI
 /* места магазинов и СТО по разметке игрока. Внутри всё размечено по-старому (улица вдоль z = 0, лицом к -z), рамка переносит здание к улице от перекрёстка */
 const FR = (() => { const mk = (ox, nz, side) => { const ry = side * Math.PI / 2, c = 0, s = side, rx = -195 + (nz - 385) * .0325; return { ry, p: (x, z) => [rx + s * z, nz - s * (x - ox)], inv: (x, z) => [ox - (z - nz) / s, (x - rx) / s] }; }; return { groc: mk(48.9, 634, 1), wear: mk(76, 733.5, -1), tech: mk(214, 749, -1), sto: mk(246, 458, -1) }; })();
 let MOVE = null; const moved = (x, z) => MOVE ? MOVE.p(x, z) : [x, z];
-const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9], [-174, 527, 9.5, 24.5]], BZR = { x: 51, z: 20, in: (x, z) => Math.abs(x - 51) < 33 && Math.abs(z - 20) < 14 }, STR = { x: 186, z: -22, in: (x, z) => Math.abs(x - 186) < 32 && z > -36 && z < -6.5 }, SKL = { x: 239, z: -27, in: (x, z) => Math.abs(x - 239) < 16.5 && z > -40 && z < -14 }, onSq = (x, z) => BZR.in(x, z) || STR.in(x, z) || SKL.in(x, z); // ровные площадки под ними: x, z, полразмера
+const FLATS = [[-170, 629, 11.5, 19], [-201.5, 742, 11.5, 15.5], [-208, 458, 12.9, 12.9], [-174, 527, 9.5, 24.5]], BZR = { x: 51, z: 20, in: (x, z) => Math.abs(x - 51) < 33 && Math.abs(z - 20) < 14 }, STR = { x: 186, z: -22, in: (x, z) => Math.abs(x - 186) < 32 && z > -36 && z < -6.5 }, SKL = { x: 239, z: -27, in: (x, z) => Math.abs(x - 239) < 16.5 && z > -40 && z < -14 }, FST = { x: 236, z: 19.5, ry: Math.PI, in: (x, z) => Math.abs(x - 238) < 15.5 && z > 1.5 && z < 32 }, DSD = { x: 366, z: 382.5, ry: -1.6, in: (x, z) => { const a = x - 366, b = z - 382.5, c = Math.cos(1.6), s = -Math.sin(1.6), u = a * c - b * s, v = a * s + b * c; return Math.abs(u) < 15 && v > -14.5 && v < 15; } }, onSq = (x, z) => BZR.in(x, z) || STR.in(x, z) || SKL.in(x, z) || FST.in(x, z) || DSD.in(x, z); // ровные площадки под ними: x, z, полразмера
 const RG = {}, RCELL = 16;
 for (const r of ROADS) {
   const c = new THREE.CatmullRomCurve3(r.pts.map(p => new THREE.Vector3(p[0], 0, p[1])), !!r.closed, 'centripetal');
@@ -233,7 +233,7 @@ function driveAt(x, z) { // насколько далеко край ближа�
   return { edge: e, type };
 }
 const SHOULDER = 1.5, onShoulder = (x, z) => { const a = roadAt(x, z); return a.road && a.road.type === 'asphalt' && a.edge < SHOULDER - .25; };
-function surfAt(x, z) { if (Math.abs(x - BZR.x) < 32 && z > 5.5 && z < 31 || Math.abs(x - STR.x) < 30 && z > -33 && z < -6 || Math.abs(x - SKL.x) < 15 && z > -38 && z < -13) return 'asphalt'; const a = roadAt(x, z); if (a.edge < .3) return a.road.type; if (a.edge < 6) { const j = jointAt(x, z); if (j) return j; } const d = driveAt(x, z); return d.edge < .2 ? d.type === 'paved' ? 'asphalt' : 'dirt' : a.road && a.road.type === 'asphalt' && a.edge < SHOULDER - .2 ? 'dirt' : 'grass'; }
+function surfAt(x, z) { if (Math.abs(x - BZR.x) < 32 && z > 5.5 && z < 31 || Math.abs(x - STR.x) < 30 && z > -33 && z < -6 || Math.abs(x - SKL.x) < 15 && z > -38 && z < -13 || Math.abs(x - 238.5) < 14 && z > 2 && z < 31) return 'asphalt'; const a = roadAt(x, z); if (a.edge < .3) return a.road.type; if (a.edge < 6) { const j = jointAt(x, z); if (j) return j; } const d = driveAt(x, z); return d.edge < .2 ? d.type === 'paved' ? 'asphalt' : 'dirt' : a.road && a.road.type === 'asphalt' && a.edge < SHOULDER - .2 ? 'dirt' : 'grass'; }
 
 /* ---------- сборка мира ---------- */
 function buildWorld(scene) {
